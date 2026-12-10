@@ -1,0 +1,26 @@
+/*
+ * artos_config_nucleo_h723.h
+ *
+ *  Created on: Dec 9, 2026
+ *      Author: corrado
+ */
+
+#ifndef BOARDS_INC_ARTOS_CONFIG_NUCLEO_H723_H_
+#define BOARDS_INC_ARTOS_CONFIG_NUCLEO_H723_H_
+
+#define ARTOS_BOARD_NAME	"NUCLEO-H723"
+
+// board configuration
+#define ARTOS_USE_SERIAL
+#define ARTOS_USE_CONSOLE
+#define ARTOS_CONSOLE_UART			USART3
+#define ARTOS_CONSOLE_BAUD_RATE 	115200
+
+//    PD8     ------> USART3_TX
+//    PD9     ------> USART3_RX
+#define ARTOS_CONSOLE_TX			GPIO_ALTERNATE(GPIO_D, 8, GPIO_AF7_USART3, GPIO_PP)
+#define ARTOS_CONSOLE_RX			GPIO_ALTERNATE(GPIO_D, 9, GPIO_AF7_USART3, GPIO_PP)
+
+
+
+#endif /* BOARDS_INC_ARTOS_CONFIG_NUCLEO_H723_H_ */

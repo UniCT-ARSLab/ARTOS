@@ -1,0 +1,22 @@
+/*
+ * artos_config.h
+ *
+ *  Created on: Dec 3, 2026
+ *      Author: corrado
+ */
+
+#ifndef ARTOS_CONFIG_H_
+#define ARTOS_CONFIG_H_
+
+// kernel configuration
+#define ARTOS_MAX_TASKS 					16
+#define ARTOS_DEFAULT_STACK_SIZE_WORDS		512
+#define ARTOS_WAIT_QUEUE_POOL_SIZE	128
+
+#ifdef BOARD_NUCLEO_H723
+#include "artos_config_nucleo_h723.h"
+#else
+#error "Board not defined"
+#endif
+
+#endif /* ARTOS_CONFIG_H_ */

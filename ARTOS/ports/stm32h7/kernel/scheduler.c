@@ -1,0 +1,236 @@
+
+#ifdef STM32H7
+
+#include "artos_config.h"
+#include <string.h>
+#include "scheduler.h"
+#include "alloc.h"
+
+static TCB_t tcbs[ARTOS_MAX_TASKS];
+//static uint32_t task_stacks[MAX_TASKS][STACK_SIZE] __attribute__((aligned(8)));
+static uint8_t task_count = 0;
+volatile uint8_t current_task = 0, last_ready_task = -1;
+
+TCB_t * volatile current_tcb_ptr = 0;
+TCB_t * volatile next_tcb_ptr = 0;
+
+// Idle Task: eseguito solo quando tutti i task utente sono in Task_Delay()
+static void Idle_Task(void * p)
+{
+    while (1) {
+        __WFI(); // Wait For Interrupt (mette il core in sleep fino al prossimo tick)
+    }
+}
+
+void Scheduler_Init(void)
+{
+    // Abilita FPU (CP10 e CP11)
+    SCB->CPACR |= ((3UL << 10*2) | (3UL << 11*2));
+    __DSB();
+    __ISB();
+
+    // Attiva Automatic State Preservation e Lazy Stacking FPU
+    FPU->FPCCR |= (FPU_FPCCR_ASPEN_Msk | FPU_FPCCR_LSPEN_Msk);
+
+    NVIC_SetPriority(PendSV_IRQn, 0xFF);
+    NVIC_SetPriority(SysTick_IRQn, 0xFE);
+
+    // L'indice 0 e' riservato all'Idle Task
+    Scheduler_AddTask(Idle_Task, ARTOS_DEFAULT_STACK_SIZE_WORDS, (void *)0	);
+}
+
+void Scheduler_AddTask(void (*func)(void *), int stack_size_words, void * p)
+{
+    if (task_count >= ARTOS_MAX_TASKS) return;
+
+    // create the stack
+    uint32_t *stack = artos_allocate(stack_size_words * sizeof(uint32_t) + 8);
+    uint32_t *sp = stack + stack_size_words;
+    // align pointer to 8 bytes
+    sp = (uint32_t *)(((uintptr_t)sp) & ~((uintptr_t)0x7));
+
+    // Frame hardware base (8 registri)
+    *(--sp) = 0x01000000;          // xPSR (Thumb bit = 1)
+    *(--sp) = (uint32_t)func;      // PC (Entry point)
+    *(--sp) = 0xFFFFFFFD;          // LR iniziale (Thread mode, PSP, no FPU)
+    *(--sp) = 0;                   // R12
+    *(--sp) = 0;                   // R3
+    *(--sp) = 0;                   // R2
+    *(--sp) = 0;                   // R1
+    *(--sp) = (uint32_t)p;         // R0
+
+    // Frame software (LR salvato + R4-R11)
+    *(--sp) = 0xFFFFFFFD;          // EXC_RETURN salvato per questo task
+    for (int i = 0; i < 8; i++) {
+        *(--sp) = 0;               // R4 - R11
+    }
+
+    _REENT_INIT_PTR(&tcbs[task_count].reent);
+    tcbs[task_count].sp = sp;
+    tcbs[task_count].task_func = func;
+    tcbs[task_count].state = TASK_READY;
+    tcbs[task_count].delay_ticks = 0;
+    task_count++;
+}
+
+void Schedule_Next(void)
+{
+    current_tcb_ptr = &tcbs[current_task];
+
+    uint8_t next = last_ready_task;//current_task;
+    uint8_t found = 0;
+
+    // Find first ready task in Round-Robin
+    if (task_count > 1) {
+        for (uint8_t i = 0; i < (task_count - 1); i++) {
+            next++;
+            if (next >= task_count) {
+                next = 1;
+            }
+            if (tcbs[next].state == TASK_READY) {
+            	last_ready_task = next;
+                found = 1;
+                break;
+            }
+        }
+    }
+
+    // No ready task, execute IDLE
+    if (!found) {
+        next = 0;
+    }
+
+    current_task = next;
+    next_tcb_ptr = &tcbs[current_task];
+    _impure_ptr = &next_tcb_ptr->reent;
+}
+
+void Schedule_This(int tid)
+{
+	current_task = tid;
+	next_tcb_ptr = &tcbs[current_task];
+    _impure_ptr = &next_tcb_ptr->reent;
+}
+
+void Task_Delay(uint32_t ms)
+{
+    if (ms == 0 || current_task == 0) return;
+
+    __disable_irq();
+    tcbs[current_task].delay_ticks = ms;
+    tcbs[current_task].state = TASK_WAIT_TIME;
+    Schedule_Next();
+    SCB->ICSR |= SCB_ICSR_PENDSVSET_Msk; // Start context switch
+    __enable_irq();
+}
+
+void Task_Block_I(void)
+{
+    if (current_task == 0) return;
+
+    tcbs[current_task].delay_ticks = 0;
+    tcbs[current_task].state = TASK_BLOCKED;
+    Schedule_Next();
+    SCB->ICSR |= SCB_ICSR_PENDSVSET_Msk; // Start context switch
+}
+
+void Task_WakeUp_I(int tid)
+{
+    tcbs[tid].state = TASK_READY;
+}
+
+void Task_Yield_I(int tid)
+{
+    Schedule_This(tid);
+    SCB->ICSR |= SCB_ICSR_PENDSVSET_Msk; // Start context switch
+}
+
+void SysTick_Handler(void)
+{
+    HAL_IncTick();
+
+    // Aggiorna i timer dei task bloccati (salta l'indice 0 = Idle Task)
+    for (uint8_t i = 1; i < task_count; i++) {
+        if (tcbs[i].state == TASK_WAIT_TIME) {
+            if (tcbs[i].delay_ticks > 0) {
+                tcbs[i].delay_ticks--;
+            }
+            if (tcbs[i].delay_ticks == 0) {
+                tcbs[i].state = TASK_READY;
+            }
+        }
+    }
+
+    // Esegue lo scheduling ad ogni tick
+    Schedule_Next();
+    if (current_tcb_ptr != next_tcb_ptr) {
+        SCB->ICSR |= SCB_ICSR_PENDSVSET_Msk;
+    }
+}
+
+__attribute__((naked)) void PendSV_Handler(void)
+{
+    __asm volatile (
+        "CPSID   I                      \n"
+        "MRS     R0, PSP                \n"
+        "ISB                            \n"
+
+        "TST     LR, #0x10              \n"
+        "IT      EQ                     \n"
+        "VSTMDBEQ R0!, {S16-S31}        \n"
+
+        "STMDB   R0!, {R4-R11, LR}      \n"
+
+        "LDR     R1, =current_tcb_ptr   \n"
+        "LDR     R2, [R1]               \n"
+        "STR     R0, [R2]               \n"
+
+        "LDR     R1, =next_tcb_ptr      \n"
+        "LDR     R2, [R1]               \n"
+        "LDR     R0, [R2]               \n"
+
+        "LDMIA   R0!, {R4-R11, LR}      \n"
+
+        "TST     LR, #0x10              \n"
+        "IT      EQ                     \n"
+        "VLDMIAEQ R0!, {S16-S31}        \n"
+
+        "MSR     PSP, R0                \n"
+        "ISB                            \n"
+        "CPSIE   I                      \n"
+        "BX      LR                     \n"
+    );
+}
+
+
+void Scheduler_Start(void)
+{
+    current_task = (task_count > 1) ? 1 : 0;
+    last_ready_task = current_task;
+    current_tcb_ptr = &tcbs[current_task];
+    _impure_ptr = &current_tcb_ptr->reent;
+
+    __set_CONTROL(__get_CONTROL() & ~CONTROL_FPCA_Msk);
+    __ISB();
+
+    SysTick_Config(SystemCoreClock / 1000);
+
+    __asm volatile (
+        "LDR     R0, =current_tcb_ptr   \n"
+        "LDR     R1, [R0]               \n"
+        "LDR     R0, [R1]               \n"
+        "ADD     R0, R0, #36            \n"
+        "MSR     PSP, R0                \n"
+        "MOV     R0, #2                 \n"
+        "MSR     CONTROL, R0            \n"
+        "ISB                            \n"
+        "POP     {R0-R3, R12, LR}       \n"
+        "POP     {R4}                   \n"
+        "ADD     SP, SP, #4             \n"
+        "CPSIE   I                      \n"
+        "BX      R4                     \n"
+    );
+}
+
+#endif
+

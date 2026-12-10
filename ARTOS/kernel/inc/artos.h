@@ -1,0 +1,19 @@
+/*
+ * artos.h
+ *
+ *  Created on: Nov 30, 2026
+ *      Author: corrado
+ */
+
+#ifndef KERNEL_INC_ARTOS_H_
+#define KERNEL_INC_ARTOS_H_
+
+#include "artos_config.h"
+#include "scheduler.h"
+#include "task.h"
+#include "semaphore.h"
+#include "queue.h"
+#include "gpio.h"
+#include "uart.h"
+
+#endif /* KERNEL_INC_ARTOS_H_ */

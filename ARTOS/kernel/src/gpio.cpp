@@ -1,0 +1,120 @@
+/*
+ * gpio.cpp
+ *
+ *  Created on: Dec 4, 2026
+ *      Author: corrado
+ */
+
+
+#include "gpio.h"
+
+GPIO_TypeDef * gpio_table [8]= {
+#ifdef GPIOA
+		GPIOA,
+#else
+		0,
+#endif
+#ifdef GPIOB
+		GPIOB,
+#else
+		0,
+#endif
+#ifdef GPIOC
+		GPIOC,
+#else
+		0,
+#endif
+#ifdef GPIOD
+		GPIOD,
+#else
+		0,
+#endif
+#ifdef GPIOE
+		GPIOE,
+#else
+		0,
+#endif
+#ifdef GPIOF
+		GPIOF,
+#else
+		0,
+#endif
+#ifdef GPIOG
+		GPIOG,
+#else
+		0,
+#endif
+#ifdef GPIOH
+		GPIOH,
+#else
+		0,
+#endif
+};
+
+void ARTOS::gpio_config(t_gpio_spec gp)
+{
+	GPIO_InitTypeDef GPIO_InitStruct = {0};
+
+	GPIO_TypeDef * gpio = GPIO_GET_PORT(gp);
+
+	if (gpio == GPIOA)
+		__HAL_RCC_GPIOA_CLK_ENABLE();
+	else if (gpio == GPIOB)
+		__HAL_RCC_GPIOB_CLK_ENABLE();
+	else if (gpio == GPIOC)
+		__HAL_RCC_GPIOC_CLK_ENABLE();
+	else if (gpio == GPIOD)
+		__HAL_RCC_GPIOD_CLK_ENABLE();
+	else if (gpio == GPIOE)
+		__HAL_RCC_GPIOE_CLK_ENABLE();
+	else if (gpio == GPIOF)
+		__HAL_RCC_GPIOF_CLK_ENABLE();
+	else if (gpio == GPIOG)
+		__HAL_RCC_GPIOG_CLK_ENABLE();
+	else if (gpio == GPIOH)
+		__HAL_RCC_GPIOH_CLK_ENABLE();
+
+	switch (GPIO_GET_TYPE(gp)) {
+	case GPIO_TYPE_INPUT:
+		GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
+		break;
+	case GPIO_TYPE_OUTPUT:
+		if (GPIO_GET_OD(gp))
+			GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_OD;
+		else
+			GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
+		break;
+	case GPIO_TYPE_ALTERNATE:
+		if (GPIO_GET_OD(gp))
+			GPIO_InitStruct.Mode = GPIO_MODE_AF_OD;
+		else
+			GPIO_InitStruct.Mode = GPIO_MODE_AF_PP;
+		GPIO_InitStruct.Alternate = GPIO_GET_AF(gp);
+		break;
+	case GPIO_TYPE_ANALOG:
+		GPIO_InitStruct.Mode = GPIO_MODE_ANALOG;
+		break;
+	}
+
+	GPIO_InitStruct.Pin = 1 << GPIO_GET_PIN(gp);
+	GPIO_InitStruct.Pull = GPIO_NOPULL;
+	GPIO_InitStruct.Speed = GPIO_SPEED_HIGH;
+	HAL_GPIO_Init(gpio, &GPIO_InitStruct);
+}
+
+void ARTOS::gpio_write(t_gpio_spec gp, int val)
+{
+    HAL_GPIO_WritePin(GPIO_GET_PORT(gp), 1 << GPIO_GET_PIN(gp),
+    				val ? GPIO_PIN_SET : GPIO_PIN_RESET);
+}
+
+int ARTOS::gpio_read(t_gpio_spec gp)
+{
+    return HAL_GPIO_ReadPin(GPIO_GET_PORT(gp), 1 << GPIO_GET_PIN(gp));
+}
+
+void ARTOS::gpio_toggle(t_gpio_spec gp)
+{
+    return HAL_GPIO_TogglePin(GPIO_GET_PORT(gp), 1 << GPIO_GET_PIN(gp));
+}
+

@@ -1,0 +1,68 @@
+/*
+ * task.cpp
+ *
+ *  Created on: Nov 30, 2026
+ *      Author: corrado
+ */
+
+#include <stdio.h>
+#include "stm32hal.h"
+#include "task.h"
+#include "scheduler.h"
+#include "clock.h"
+#include "uart.h"
+#include "wait_queue.h"
+#include "artos_config.h"
+
+extern "C" void task_trampoline(void * p)
+{
+	ARTOS::Task * t = (ARTOS::Task *)p;
+	t->run();
+}
+
+void halt()
+{
+	for (;;) {}
+}
+
+void ARTOS::Task::add()
+{
+    Scheduler_AddTask(task_trampoline, stack_size, (void *)this);
+}
+
+void ARTOS::Delay(uint32_t ms)
+{
+	Task_Delay(ms);
+}
+
+void ARTOS::Init()
+{
+    HAL_Init();
+    SystemClock_Config();
+    init_wait_queues();
+	Scheduler_Init();
+#ifdef ARTOS_USE_CONSOLE
+	console.open();
+#endif
+	ARTOS::Banner();
+}
+
+
+void ARTOS::Run()
+{
+	Scheduler_Start();
+}
+
+void ARTOS::Banner()
+{
+	printf("\n");
+	printf(
+	"    ___    ____  __________  _____\n"
+	"   /   |  / __ \\/_  __/ __ \\/ ___/\n"
+	"  / /| | / /_/ / / / / / / /\\__ \\\n"
+	" / ___ |/ _, _/ / / / /_/ /___/ /\n"
+	"/_/  |_/_/ |_| /_/  \\____//____/\n"
+	);
+	printf("\nARTOS v.0.1.0 running on " ARTOS_BOARD_NAME "\n\n");
+}
+

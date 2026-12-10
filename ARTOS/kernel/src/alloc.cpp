@@ -1,0 +1,41 @@
+/*
+ * alloc.cpp
+ *
+ *  Created on: Dec 5, 2026
+ *      Author: corrado
+ */
+
+#include <stdlib.h>
+#include <new>
+#include "alloc.h"
+#include "stm32hal.h"
+
+
+__attribute__((weak)) void * artos_allocate(int size)
+{
+	return malloc(size);
+}
+
+
+__attribute__((weak)) void artos_free(void * p)
+{
+	free(p);
+}
+
+
+void* operator new(std::size_t size)
+{
+	__disable_irq();
+    void * p = artos_allocate(size);
+    __enable_irq();
+    return p;
+}
+
+
+void operator delete(void* ptr) noexcept
+{
+	__disable_irq();
+	artos_free(ptr);
+    __enable_irq();
+}
+
