@@ -38,19 +38,19 @@
 #error "NO_SYS need to be set to 0 to use threaded API"
 #endif
 
-#include "cmsis_os2.h"
+#include "artos.h"
 
 #ifdef  __cplusplus
 extern "C" {
 #endif
 
-#define SYS_MBOX_NULL (osMessageQueueId_t)0
-#define SYS_SEM_NULL  (osSemaphoreId_t)0
+#define SYS_MBOX_NULL (sys_mbox_t)0
+#define SYS_SEM_NULL  (sys_sem_t)0
 
-typedef osSemaphoreId_t     sys_sem_t;
-typedef osMutexId_t         sys_mutex_t;
-typedef osMessageQueueId_t  sys_mbox_t;
-typedef osThreadId_t        sys_thread_t;
+typedef ARTOS::Semaphore *  	sys_sem_t;
+typedef ARTOS::Mutex *			sys_mutex_t;
+typedef ARTOS::MessageQueue *  	sys_mbox_t;
+typedef ARTOS::Task *        	sys_thread_t;
 
 #ifdef  __cplusplus
 }

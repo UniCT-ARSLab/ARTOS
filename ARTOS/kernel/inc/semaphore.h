@@ -26,6 +26,7 @@ namespace ARTOS {
 			: value(val), max_value(max_val), wait_q_head(NULL), wait_q_tail(NULL)
 		{ };
 		virtual bool down(bool blocking = true);
+		virtual bool timed_down(uint32_t timeout);
 		virtual void up();
 		virtual void set_value(int val) { value = val; };
 	};
@@ -33,7 +34,8 @@ namespace ARTOS {
 	class Mutex : public Semaphore {
 	public:
 		Mutex() : Semaphore(1, 1) {};
-		virtual void acquire() { down(); };
+		virtual bool acquire(bool blocking = true) { return down(blocking); };
+		virtual bool timed_acquire(uint32_t timeout) { return timed_down(timeout); };
 		virtual void release() { up(); };
 	};
 

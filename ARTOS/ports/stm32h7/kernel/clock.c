@@ -13,8 +13,10 @@ void Error_Handler(void)
 	for(;;);
 }
 
-#ifdef STM32H7
-
+#if defined(STM32H7) && defined(STM32H723xx)
+/*
+ * CLOCK_CONFIG FOR STM32H723
+ */
 void SystemClock_Config(void)
 {
   RCC_OscInitTypeDef RCC_OscInitStruct = {0};

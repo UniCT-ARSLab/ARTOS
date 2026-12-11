@@ -41,14 +41,8 @@ ARTOS::MessageQueue::~MessageQueue()
 	}
 }
 
-bool ARTOS::MessageQueue::put(void * msg, bool blocking)
+void ARTOS::MessageQueue::_put(void * msg)
 {
-	if (!blocking) {
-		if (!empty.down(false))
-			return false;
-	}
-	else
-		empty.down();
 	mut.acquire();
 
 	t_queue_element * p = pool;
@@ -68,7 +62,33 @@ bool ARTOS::MessageQueue::put(void * msg, bool blocking)
 	}
 
 	mut.release();
+}
+
+bool ARTOS::MessageQueue::put(void * msg, bool blocking)
+{
+	if (!blocking) {
+		if (!empty.down(false))
+			return false;
+	}
+	else
+		empty.down();
+
+	_put(msg);
+
 	full.up();
+
+	return true;
+}
+
+bool ARTOS::MessageQueue::timed_put(void * msg, uint32_t timeout)
+{
+	if (!empty.timed_down(timeout))
+		return false;
+
+	_put(msg);
+
+	full.up();
+
 	return true;
 }
 

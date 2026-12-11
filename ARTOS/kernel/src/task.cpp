@@ -35,6 +35,11 @@ void ARTOS::Delay(uint32_t ms)
 	Task_Delay(ms);
 }
 
+uint32_t ARTOS::GetTicks()
+{
+	return Scheduler_GetTick();
+}
+
 void ARTOS::Init()
 {
     HAL_Init();
@@ -64,5 +69,8 @@ void ARTOS::Banner()
 	"/_/  |_/_/ |_| /_/  \\____//____/\n"
 	);
 	printf("\nARTOS v.0.1.0 running on " ARTOS_BOARD_NAME "\n\n");
+	printf("MCU Type         : " ARTOS_CPU_NAME "\n");
+	printf("Clock Frequency  : %ld MHz\n", SystemCoreClock / 1000000);
+	printf("\n\n\n");
 }
 

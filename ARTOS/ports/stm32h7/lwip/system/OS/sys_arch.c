@@ -40,7 +40,7 @@
 
 #if !NO_SYS
 
-#include "cmsis_os2.h"
+//#include "cmsis_os2.h"
 
 #if (defined (__CC_ARM) || defined (__ARMCC_VERSION) || defined (__ICCARM__))
 int errno;

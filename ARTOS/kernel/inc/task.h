@@ -23,6 +23,7 @@ namespace ARTOS {
 
 	void Banner();
 	void Delay(uint32_t ms);
+	uint32_t GetTicks();
 	void Init();
 	void Run();
 };

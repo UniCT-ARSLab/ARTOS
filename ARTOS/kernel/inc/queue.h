@@ -24,10 +24,12 @@ namespace ARTOS {
 		t_queue_element * tail;
 		Semaphore full,empty;
 		Mutex mut;
+		void _put(void * msg);
 	public:
 		MessageQueue(int sz, int _el_size);
 		~MessageQueue();
 		virtual bool put(void * msg, bool blocking = true);
+		virtual bool timed_put(void * msg, uint32_t timeout);
 		virtual void get(void * msg);
 	};
 };

@@ -70,6 +70,7 @@ void Scheduler_AddTask(void (*func)(void *), int stack_size_words, void * p)
     tcbs[task_count].task_func = func;
     tcbs[task_count].state = TASK_READY;
     tcbs[task_count].delay_ticks = 0;
+    tcbs[task_count].waiter = NULL;
     task_count++;
 }
 
@@ -119,17 +120,34 @@ void Task_Delay(uint32_t ms)
     __disable_irq();
     tcbs[current_task].delay_ticks = ms;
     tcbs[current_task].state = TASK_WAIT_TIME;
+    tcbs[current_task].waiter = NULL;
     Schedule_Next();
     SCB->ICSR |= SCB_ICSR_PENDSVSET_Msk; // Start context switch
     __enable_irq();
 }
 
-void Task_Block_I(void)
+uint32_t Task_Get_Delay_Ticks(int tid)
+{
+	return tcbs[tid].delay_ticks;
+}
+
+
+void Task_Timed_Block_I(void * waiter, uint32_t ms)
+{
+    tcbs[current_task].delay_ticks = ms;
+    tcbs[current_task].state = TASK_WAIT_TIME;
+    tcbs[current_task].waiter = waiter;
+    Schedule_Next();
+    SCB->ICSR |= SCB_ICSR_PENDSVSET_Msk; // Start context switch
+}
+
+void Task_Block_I(void * waiter)
 {
     if (current_task == 0) return;
 
     tcbs[current_task].delay_ticks = 0;
     tcbs[current_task].state = TASK_BLOCKED;
+    tcbs[current_task].waiter = waiter;
     Schedule_Next();
     SCB->ICSR |= SCB_ICSR_PENDSVSET_Msk; // Start context switch
 }
@@ -230,6 +248,11 @@ void Scheduler_Start(void)
         "CPSIE   I                      \n"
         "BX      R4                     \n"
     );
+}
+
+inline uint32_t Scheduler_GetTick(void)
+{
+	return HAL_GetTick();
 }
 
 #endif
