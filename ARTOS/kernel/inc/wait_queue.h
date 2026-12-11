@@ -21,6 +21,7 @@ typedef struct {
 void init_wait_queue_pool();
 void add_to_wait_queue(t_wait_queue * q, int tid);
 int pop_from_wait_queue(t_wait_queue * q);
+void remove_from_wait_queue(t_wait_queue * q, int tid);
 void release_to_pool(t_wait_queue_element * q);
 
 #endif /* KERNEL_INC_WAIT_QUEUE_H_ */

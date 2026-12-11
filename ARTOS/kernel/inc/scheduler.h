@@ -10,6 +10,12 @@
 #include "stm32hal.h"
 
 typedef enum {
+	WAIT_NOP = 0,
+	WAIT_LOCK_PENDING,
+	WAIT_LOCK_ACQUIRED
+} WaitState_t;
+
+typedef enum {
     TASK_INACTIVE = 0,
     TASK_READY,
 	TASK_WAIT_TIME,
@@ -22,6 +28,7 @@ typedef struct {
     void (*task_func)(void *);
     void * waiter;
     TaskState_t state;
+    WaitState_t wait_state;
     uint32_t delay_ticks; // Contatore millisecondi residui
 } TCB_t;
 
@@ -38,6 +45,7 @@ void Task_Timed_Block_I(void * waiter, uint32_t ms);
 void Task_WakeUp_I(int tid);
 void Task_Yield_I(int tid);
 uint32_t Scheduler_GetTick(void);
+int Task_Wait_State(int tid);
 
 extern volatile uint8_t current_task;
 

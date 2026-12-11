@@ -14,11 +14,13 @@ volatile uint8_t current_task = 0, last_ready_task = -1;
 TCB_t * volatile current_tcb_ptr = 0;
 TCB_t * volatile next_tcb_ptr = 0;
 
-// Idle Task: eseguito solo quando tutti i task utente sono in Task_Delay()
+
+void semaphore_pop_task(void * s, int tid);
+
 static void Idle_Task(void * p)
 {
     while (1) {
-        __WFI(); // Wait For Interrupt (mette il core in sleep fino al prossimo tick)
+        __WFI(); // Wait For Interrupt
     }
 }
 
@@ -71,6 +73,7 @@ void Scheduler_AddTask(void (*func)(void *), int stack_size_words, void * p)
     tcbs[task_count].state = TASK_READY;
     tcbs[task_count].delay_ticks = 0;
     tcbs[task_count].waiter = NULL;
+    tcbs[task_count].wait_state = WAIT_NOP;
     task_count++;
 }
 
@@ -121,6 +124,7 @@ void Task_Delay(uint32_t ms)
     tcbs[current_task].delay_ticks = ms;
     tcbs[current_task].state = TASK_WAIT_TIME;
     tcbs[current_task].waiter = NULL;
+    tcbs[current_task].wait_state = WAIT_NOP;
     Schedule_Next();
     SCB->ICSR |= SCB_ICSR_PENDSVSET_Msk; // Start context switch
     __enable_irq();
@@ -137,6 +141,7 @@ void Task_Timed_Block_I(void * waiter, uint32_t ms)
     tcbs[current_task].delay_ticks = ms;
     tcbs[current_task].state = TASK_WAIT_TIME;
     tcbs[current_task].waiter = waiter;
+    tcbs[current_task].wait_state = WAIT_LOCK_PENDING;
     Schedule_Next();
     SCB->ICSR |= SCB_ICSR_PENDSVSET_Msk; // Start context switch
 }
@@ -148,6 +153,7 @@ void Task_Block_I(void * waiter)
     tcbs[current_task].delay_ticks = 0;
     tcbs[current_task].state = TASK_BLOCKED;
     tcbs[current_task].waiter = waiter;
+    tcbs[current_task].wait_state = WAIT_LOCK_PENDING;
     Schedule_Next();
     SCB->ICSR |= SCB_ICSR_PENDSVSET_Msk; // Start context switch
 }
@@ -155,6 +161,7 @@ void Task_Block_I(void * waiter)
 void Task_WakeUp_I(int tid)
 {
     tcbs[tid].state = TASK_READY;
+    tcbs[tid].wait_state = WAIT_LOCK_ACQUIRED;
 }
 
 void Task_Yield_I(int tid)
@@ -163,23 +170,31 @@ void Task_Yield_I(int tid)
     SCB->ICSR |= SCB_ICSR_PENDSVSET_Msk; // Start context switch
 }
 
+int Task_Wait_State(int tid)
+{
+	return tcbs[tid].wait_state;
+}
+
 void SysTick_Handler(void)
 {
     HAL_IncTick();
 
-    // Aggiorna i timer dei task bloccati (salta l'indice 0 = Idle Task)
+    // Update BLOCKED tasks timers (Skip Idle Task)
     for (uint8_t i = 1; i < task_count; i++) {
         if (tcbs[i].state == TASK_WAIT_TIME) {
             if (tcbs[i].delay_ticks > 0) {
                 tcbs[i].delay_ticks--;
             }
             if (tcbs[i].delay_ticks == 0) {
+            	if (tcbs[i].wait_state == WAIT_LOCK_PENDING) {
+            		semaphore_pop_task(tcbs[i].waiter, i);
+            	}
                 tcbs[i].state = TASK_READY;
             }
         }
     }
 
-    // Esegue lo scheduling ad ogni tick
+    // Select the next task and switch to it
     Schedule_Next();
     if (current_tcb_ptr != next_tcb_ptr) {
         SCB->ICSR |= SCB_ICSR_PENDSVSET_Msk;

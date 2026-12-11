@@ -28,6 +28,7 @@ namespace ARTOS {
 		virtual bool timed_down(uint32_t timeout);
 		virtual void up();
 		virtual void set_value(int val) { value = val; };
+		virtual void pop(int tid);
 	};
 
 	class Mutex : public Semaphore {
