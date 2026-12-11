@@ -11,11 +11,10 @@
 #include "scheduler.h"
 #include "stm32hal.h"
 
-t_wait_queue wait_queue_pool[ARTOS_WAIT_QUEUE_POOL_SIZE];
-t_wait_queue *free_wait_queues;
-t_wait_queue *wait_queues;
+t_wait_queue_element wait_queue_pool[ARTOS_WAIT_QUEUE_POOL_SIZE];
+t_wait_queue_element *free_wait_pool;
 
-void init_wait_queues()
+void init_wait_queue_pool()
 {
 	for (int i = 0; i < ARTOS_WAIT_QUEUE_POOL_SIZE; i++) {
 		wait_queue_pool[i].tid = -1;
@@ -24,29 +23,82 @@ void init_wait_queues()
 		else
 			wait_queue_pool[i].next = &wait_queue_pool[i+1];
 	}
-	free_wait_queues = &wait_queue_pool[0];
-	wait_queues = NULL;
+	free_wait_pool = &wait_queue_pool[0];
 }
 
+
 // CALL WITH INTERRUPT DISABLED!!
-t_wait_queue * new_wait_queue()
+void add_to_wait_queue(t_wait_queue * q, int tid)
 {
-	t_wait_queue * p = free_wait_queues;
-	if (p == NULL) {
+	t_wait_queue_element * q_el = free_wait_pool;
+	if (q_el == NULL) {
 		printf("Wait queue pool exhausted\n");
 		halt();
 	}
-	free_wait_queues = free_wait_queues->next;
-	//p->next = wait_queues;
-	//wait_queues = p;
-	return p;
+	free_wait_pool = free_wait_pool->next;
+	q_el->tid = current_task;
+	q_el->next = NULL;
+	// FIFO insertion
+	if (q->head == NULL) {
+		q->head = q_el;
+		q->tail = q_el;
+	}
+	else {
+		q->tail->next = q_el;
+		q->tail = q_el;
+	}
 }
 
+
 // CALL WITH INTERRUPT DISABLED!!
-void release_wait_q(t_wait_queue * q)
+void remove_from_wait_queue(t_wait_queue * q, int tid)
+{
+	t_wait_queue_element *q_el = q->head;
+	t_wait_queue_element *prev_q_el = NULL;
+	while (q_el != NULL) {
+		if (q_el->tid == tid) {
+			if (prev_q_el == NULL) {
+				q->head = q_el->next;
+			}
+			else {
+				prev_q_el = q_el->next;
+			}
+			if (q->head == NULL) {
+				q->tail = NULL;
+			}
+			release_to_pool(q_el);
+			break;
+		}
+		prev_q_el = q_el;
+		q_el = q_el->next;
+	}
+}
+
+
+// CALL WITH INTERRUPT DISABLED!!
+int pop_from_wait_queue(t_wait_queue * q)
+{
+	int tid = -1;
+	t_wait_queue_element *q_el = q->head;
+	if (q_el != NULL) {
+		t_wait_queue_element *p = q_el;
+		tid = q_el->tid;
+		q_el = q_el->next;
+		q->head = q_el;
+		if (q->head == NULL) {
+			q->tail = NULL;
+		}
+		release_to_pool(p);
+	}
+	return tid;
+}
+
+
+// CALL WITH INTERRUPT DISABLED!!
+void release_to_pool(t_wait_queue_element * q)
 {
 	q->tid = -1;
-	q->next = free_wait_queues;
-	free_wait_queues = q;
+	q->next = free_wait_pool;
+	free_wait_pool = q;
 }
 

@@ -19,12 +19,11 @@ namespace ARTOS {
 	class Semaphore {
 		int value;
 		int max_value;
-		t_wait_queue * wait_q_head;
-		t_wait_queue * wait_q_tail;
+		t_wait_queue wait_q;
 	public:
 		Semaphore(int val = 0, int max_val = INT_MAX)
-			: value(val), max_value(max_val), wait_q_head(NULL), wait_q_tail(NULL)
-		{ };
+			: value(val), max_value(max_val)
+		{ wait_q.head = NULL; wait_q.tail = NULL; };
 		virtual bool down(bool blocking = true);
 		virtual bool timed_down(uint32_t timeout);
 		virtual void up();
