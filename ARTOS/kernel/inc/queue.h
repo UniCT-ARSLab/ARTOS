@@ -30,7 +30,7 @@ namespace ARTOS {
 		~MessageQueue();
 		virtual bool put(void * msg, bool blocking = true);
 		virtual bool timed_put(void * msg, uint32_t timeout);
-		virtual void get(void * msg);
+		virtual bool get(void * msg, bool blocking = true);
 	};
 };
 

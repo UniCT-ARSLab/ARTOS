@@ -76,6 +76,19 @@ void remove_from_wait_queue(t_wait_queue * q, int tid)
 
 
 // CALL WITH INTERRUPT DISABLED!!
+bool check_tid_in_wait_queue(t_wait_queue * q, int tid)
+{
+	t_wait_queue_element *q_el = q->head;
+	while (q_el != NULL) {
+		if (q_el->tid == tid)
+			return true;
+		q_el = q_el->next;
+	}
+	return false;
+}
+
+
+// CALL WITH INTERRUPT DISABLED!!
 int pop_from_wait_queue(t_wait_queue * q)
 {
 	int tid = -1;

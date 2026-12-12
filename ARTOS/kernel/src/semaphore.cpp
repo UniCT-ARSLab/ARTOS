@@ -31,8 +31,13 @@ bool ARTOS::Semaphore::down(bool blocking)
 			__set_PRIMASK(primask);
 			return false;
 		}
-		add_to_wait_queue(&wait_q, tid);
-		Task_Block_I((void *)this);
+		bool add = true;
+		if (recursive && check_tid_in_wait_queue(&wait_q, tid))
+			add = false;
+		if (add) {
+			add_to_wait_queue(&wait_q, tid);
+			Task_Block_I((void *)this);
+		}
 		__set_PRIMASK(primask);
 	}
 	else {

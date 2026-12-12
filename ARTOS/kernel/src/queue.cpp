@@ -92,9 +92,14 @@ bool ARTOS::MessageQueue::timed_put(void * msg, uint32_t timeout)
 	return true;
 }
 
-void ARTOS::MessageQueue::get(void * msg)
+bool ARTOS::MessageQueue::get(void * msg, bool blocking)
 {
-	full.down();
+	if (!blocking) {
+		if (!full.down(false))
+			return false;
+	}
+	else
+		full.down();
 	mut.acquire();
 
 	t_queue_element * p = head;
@@ -111,4 +116,6 @@ void ARTOS::MessageQueue::get(void * msg)
 
 	mut.release();
 	empty.up();
+
+	return true;
 }
