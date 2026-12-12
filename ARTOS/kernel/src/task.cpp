@@ -42,10 +42,13 @@ uint32_t ARTOS::GetTicks()
 
 void ARTOS::Init()
 {
-    HAL_Init();
+	SCB_EnableICache();
+	SCB_EnableDCache();
+	HAL_Init();
     SystemClock_Config();
     init_wait_queue_pool();
 	Scheduler_Init();
+
 #ifdef ARTOS_USE_CONSOLE
 	console.open();
 #endif

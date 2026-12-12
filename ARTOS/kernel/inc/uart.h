@@ -24,6 +24,8 @@ namespace ARTOS {
 		virtual void write(char ch);
 		virtual void write(char * ch);
 		virtual void write(char * ch, int len);
+		virtual int read(char & ch, int timeout = -1);
+		virtual int read(char * ch, int len, int timeout = -1);
 	};
 };
 #ifdef ARTOS_USE_CONSOLE

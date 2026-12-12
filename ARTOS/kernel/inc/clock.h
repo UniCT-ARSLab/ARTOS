@@ -16,6 +16,13 @@
 
 void SystemClock_Config(void);
 
+#if defined(STM32H7) && defined(STM32H723xx)
+extern uint32_t sysclk;
+extern uint32_t hclk;
+extern uint32_t pclk1;
+extern uint32_t pclk2;
+#endif
+
 #ifdef __cplusplus
  };
 #endif

@@ -49,7 +49,6 @@ void ARTOS::Serial::open()
 
     ARTOS::gpio_config(rx_pin);
     ARTOS::gpio_config(tx_pin);
-
 }
 
 void ARTOS::Serial::write(char ch)
@@ -66,6 +65,19 @@ void ARTOS::Serial::write(char * ch, int len)
 {
 	HAL_UART_Transmit(&serial_port, (uint8_t *)ch, len, 0xFFFF);
 }
+
+int ARTOS::Serial::read(char & ch, int timeout)
+{
+	HAL_StatusTypeDef ret = HAL_UART_Receive(&serial_port, (uint8_t *)&ch, 1, timeout);
+	return ret == HAL_OK;
+}
+
+int ARTOS::Serial::read(char * ch, int len, int timeout)
+{
+	HAL_StatusTypeDef ret = HAL_UART_Receive(&serial_port, (uint8_t *)ch, len, timeout);
+	return ret == HAL_OK;
+}
+
 
 static uint32_t usart_clock_enable(USART_TypeDef * p)
 {

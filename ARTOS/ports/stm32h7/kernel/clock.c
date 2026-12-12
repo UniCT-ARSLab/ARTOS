@@ -14,6 +14,12 @@ void Error_Handler(void)
 }
 
 #if defined(STM32H7) && defined(STM32H723xx)
+
+uint32_t sysclk;
+uint32_t hclk;
+uint32_t pclk1;
+uint32_t pclk2;
+
 /*
  * CLOCK_CONFIG FOR STM32H723
  */
@@ -58,24 +64,29 @@ void SystemClock_Config(void)
     Error_Handler();
   }
 
-  /** Initializes the CPU, AHB and APB buses clocks
-  */
+  /*
+   * Initializes the CPU, AHB and APB buses clocks
+   */
   RCC_ClkInitStruct.ClockType = RCC_CLOCKTYPE_HCLK|RCC_CLOCKTYPE_SYSCLK
                               |RCC_CLOCKTYPE_PCLK1|RCC_CLOCKTYPE_PCLK2
                               |RCC_CLOCKTYPE_D3PCLK1|RCC_CLOCKTYPE_D1PCLK1;
   RCC_ClkInitStruct.SYSCLKSource = RCC_SYSCLKSOURCE_PLLCLK;
   RCC_ClkInitStruct.SYSCLKDivider = RCC_SYSCLK_DIV1;
   RCC_ClkInitStruct.AHBCLKDivider = RCC_HCLK_DIV2;
-  RCC_ClkInitStruct.APB3CLKDivider = RCC_APB3_DIV2;
   RCC_ClkInitStruct.APB1CLKDivider = RCC_APB1_DIV2;
   RCC_ClkInitStruct.APB2CLKDivider = RCC_APB2_DIV2;
+  RCC_ClkInitStruct.APB3CLKDivider = RCC_APB3_DIV2;
   RCC_ClkInitStruct.APB4CLKDivider = RCC_APB4_DIV2;
 
   if (HAL_RCC_ClockConfig(&RCC_ClkInitStruct, FLASH_LATENCY_3) != HAL_OK)
   {
     Error_Handler();
   }
-  uint32_t clk = HAL_RCC_GetSysClockFreq();
+
+  sysclk = HAL_RCC_GetSysClockFreq();
+  hclk   = HAL_RCC_GetHCLKFreq();
+  pclk1  = HAL_RCC_GetPCLK1Freq();
+  pclk2  = HAL_RCC_GetPCLK2Freq();
 }
 
 #endif
