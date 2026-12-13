@@ -48,6 +48,7 @@ uint32_t Scheduler_GetTick(void);
 int Task_Wait_State(int tid);
 
 extern volatile uint8_t current_task;
+extern volatile uint8_t artos_running;
 
 #ifdef __cplusplus
 }

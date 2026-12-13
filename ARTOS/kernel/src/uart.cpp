@@ -20,6 +20,11 @@ ARTOS::Serial::Serial(USART_TypeDef * sp, int br, int tx, int rx)
 {
 }
 
+ARTOS::Serial::~Serial()
+{
+	HAL_UART_DeInit(&serial_port);
+}
+
 void ARTOS::Serial::open()
 {
 	uint32_t p_clock = usart_clock_enable(peripheral);
@@ -64,6 +69,13 @@ void ARTOS::Serial::write(char * ch)
 void ARTOS::Serial::write(char * ch, int len)
 {
 	HAL_UART_Transmit(&serial_port, (uint8_t *)ch, len, 0xFFFF);
+}
+
+void ARTOS::Serial::write_atomic(char ch)
+{
+	if (artos_running) m.acquire();
+	HAL_UART_Transmit(&serial_port, (uint8_t *)&ch, 1, 0xFFFF);
+	if (artos_running) m.release();
 }
 
 int ARTOS::Serial::read(char & ch, int timeout)
@@ -111,9 +123,9 @@ ARTOS::Serial console(ARTOS_CONSOLE_UART, ARTOS_CONSOLE_BAUD_RATE, ARTOS_CONSOLE
 
 PUTCHAR_PROTOTYPE
 {
-  console.write(ch);
+  console.write_atomic(ch);
   if (ch == '\n')
-	  console.write('\r');
+	  console.write_atomic('\r');
   return ch;
 }
 

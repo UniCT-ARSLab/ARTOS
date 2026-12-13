@@ -34,6 +34,8 @@ typedef uint32_t t_gpio_spec;
 #define GPIO_PP				0
 #define GPIO_OD				1
 
+#define GPIO_NO_PIN			(t_gpio_spec)-1
+
 #define	GPIO_TYPE(port,pin,typ,af,pp_od)		\
 		( (port) | ((pin) << 4) | ((typ) << 8) | ((af) << 16) | ((pp_od) << 11))
 

@@ -10,6 +10,7 @@ static TCB_t tcbs[ARTOS_MAX_TASKS];
 //static uint32_t task_stacks[MAX_TASKS][STACK_SIZE] __attribute__((aligned(8)));
 static uint8_t task_count = 0;
 volatile uint8_t current_task = 0, last_ready_task = -1;
+volatile uint8_t artos_running = 0;
 
 TCB_t * volatile current_tcb_ptr = 0;
 TCB_t * volatile next_tcb_ptr = 0;
@@ -74,6 +75,10 @@ void Scheduler_AddTask(void (*func)(void *), int stack_size_words, void * p)
     tcbs[task_count].delay_ticks = 0;
     tcbs[task_count].waiter = NULL;
     tcbs[task_count].wait_state = WAIT_NOP;
+    _REENT_INIT_PTR(&tcbs[task_count].reent);
+    tcbs[task_count].reent._stdin  = _GLOBAL_REENT->_stdin;
+    tcbs[task_count].reent._stdout = _GLOBAL_REENT->_stdout;
+    tcbs[task_count].reent._stderr = _GLOBAL_REENT->_stderr;
     task_count++;
 }
 
@@ -247,6 +252,8 @@ void Scheduler_Start(void)
     __ISB();
 
     SysTick_Config(SystemCoreClock / 1000);
+
+    artos_running = 1;
 
     __asm volatile (
         "LDR     R0, =current_tcb_ptr   \n"

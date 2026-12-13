@@ -52,6 +52,7 @@ void ARTOS::Init()
 #ifdef ARTOS_USE_CONSOLE
 	console.open();
 #endif
+	setvbuf(stdout, NULL, _IONBF, 0);
 	ARTOS::Banner();
 }
 

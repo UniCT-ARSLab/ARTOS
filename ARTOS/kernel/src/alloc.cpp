@@ -9,7 +9,22 @@
 #include <new>
 #include "alloc.h"
 #include "stm32hal.h"
+#include "semaphore.h"
 
+ARTOS::Mutex malloc_mutex;
+
+extern "C" void __malloc_lock(struct _reent *r)
+{
+    (void)r;
+    if (artos_running)
+    	malloc_mutex.acquire();
+}
+
+extern "C" void __malloc_unlock(struct _reent *r) {
+    (void)r;
+    if (artos_running)
+    	malloc_mutex.release();
+}
 
 __attribute__((weak)) void * artos_allocate(int size)
 {
@@ -25,17 +40,17 @@ __attribute__((weak)) void artos_free(void * p)
 
 void* operator new(std::size_t size)
 {
-	__disable_irq();
+//	__disable_irq();
     void * p = artos_allocate(size);
-    __enable_irq();
+//   __enable_irq();
     return p;
 }
 
 
 void operator delete(void* ptr) noexcept
 {
-	__disable_irq();
+//	__disable_irq();
 	artos_free(ptr);
-    __enable_irq();
+//    __enable_irq();
 }
 
