@@ -10,6 +10,7 @@
 #include <assert.h>
 #include "spi.h"
 #include "gpio.h"
+#include "atomic.h"
 
 #ifdef ARTOS_USE_SPI
 
@@ -75,36 +76,35 @@ ARTOS::SPI::~SPI()
 
 int ARTOS::SPI::transmit(uint8_t * buffer, int len, t_gpio_spec cs_pin)
 {
-	m.acquire();
+	PERIPH_ATOMIC_ENTER();
 	if (cs_pin != GPIO_NO_PIN) ARTOS::gpio_write(cs_pin, 0);
 	int ret = HAL_SPI_Transmit(&spi_port, buffer, len, HAL_MAX_DELAY);
 	if (cs_pin != GPIO_NO_PIN) ARTOS::gpio_write(cs_pin, 1);
-	m.release();
+	PERIPH_ATOMIC_LEAVE();
 	return ret;
 }
 
 
 int ARTOS::SPI::receive(uint8_t * buffer, int len, t_gpio_spec cs_pin)
 {
-	m.acquire();
+	PERIPH_ATOMIC_ENTER();
 	if (cs_pin != GPIO_NO_PIN) ARTOS::gpio_write(cs_pin, 0);
 	int ret = HAL_SPI_Receive(&spi_port, buffer, len, HAL_MAX_DELAY);
 	if (cs_pin != GPIO_NO_PIN) ARTOS::gpio_write(cs_pin, 1);
-	m.release();
+	PERIPH_ATOMIC_LEAVE();
 	return ret;
 }
 
 
 int ARTOS::SPI::transreceive(uint8_t * tx_buffer, uint8_t * rx_buffer, int len, t_gpio_spec cs_pin)
 {
-	m.acquire();
+	PERIPH_ATOMIC_ENTER();
 	if (cs_pin != GPIO_NO_PIN) ARTOS::gpio_write(cs_pin, 0);
 	int ret = HAL_SPI_TransmitReceive(&spi_port, tx_buffer, rx_buffer, len, HAL_MAX_DELAY);
 	if (cs_pin != GPIO_NO_PIN) ARTOS::gpio_write(cs_pin, 1);
-	m.release();
+	PERIPH_ATOMIC_LEAVE();
 	return ret;
 }
-
 
 #endif
 

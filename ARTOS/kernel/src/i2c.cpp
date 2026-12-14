@@ -8,6 +8,7 @@
 #include <stdint.h>
 #include "i2c.h"
 #include "gpio.h"
+#include "atomic.h"
 
 static uint32_t I2C_ComputeTiming(uint32_t i2cclk_hz, uint32_t scl_freq_hz)
 {
@@ -143,18 +144,18 @@ void ARTOS::I2C::open()
 HAL_StatusTypeDef ARTOS::I2C::write_registers(uint16_t DevAddress, uint16_t MemAddress,
                             			uint8_t *pData, uint16_t Size, uint32_t Timeout)
 {
-	m.acquire();
+	PERIPH_ATOMIC_ENTER();
 	HAL_StatusTypeDef ret = HAL_I2C_Mem_Write(&i2c_port, DevAddress, MemAddress, 1, pData, Size, Timeout);
-	m.release();
+	PERIPH_ATOMIC_LEAVE();
 	return ret;
 }
 
 HAL_StatusTypeDef ARTOS::I2C::read_registers(uint16_t DevAddress, uint16_t MemAddress,
                             			uint8_t *pData, uint16_t Size, uint32_t Timeout)
 {
-	m.acquire();
+	PERIPH_ATOMIC_ENTER();
 	HAL_StatusTypeDef ret = HAL_I2C_Mem_Read(&i2c_port, DevAddress, MemAddress, 1, pData, Size, Timeout);
-	m.release();
+	PERIPH_ATOMIC_LEAVE();
 	return ret;
 }
 
