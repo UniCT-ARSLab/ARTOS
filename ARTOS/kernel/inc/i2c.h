@@ -10,19 +10,28 @@
 
 #include "stm32hal.h"
 #include "artos_config.h"
+#include "semaphore.h"
 
 #ifdef ARTOS_USE_I2C
 namespace ARTOS {
 	class I2C {
 		I2C_TypeDef * peripheral;
-		int baud_rate;
+		int speed;
 		int scl_pin, sda_pin;
 		I2C_HandleTypeDef i2c_port;
+		ARTOS::Mutex m;
 	public:
-		I2C(I2C_TypeDef * sp, int speed, int scl, int sda);
+		I2C(I2C_TypeDef * sp, int _speed, int scl, int sda)
+			: peripheral(sp), speed(_speed), scl_pin(scl), sda_pin(sda)
+		{ i2c_port.Instance = NULL; };
+		virtual ~I2C();
 		virtual void open();
+		virtual HAL_StatusTypeDef write_registers(uint16_t DevAddress, uint16_t MemAddress,
+                                    			uint8_t *pData, uint16_t Size, uint32_t Timeout = -1);
+		virtual HAL_StatusTypeDef read_registers(uint16_t DevAddress, uint16_t MemAddress,
+                                    			uint8_t *pData, uint16_t Size, uint32_t Timeout = -1);
 	};
 };
-
+#endif
 
 #endif /* KERNEL_INC_I2C_H_ */
