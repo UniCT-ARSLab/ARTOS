@@ -40,17 +40,26 @@ void ARTOS::Serial::open()
 	serial_port.Init.OneBitSampling = UART_ONE_BIT_SAMPLE_DISABLE;
 	serial_port.Init.ClockPrescaler = UART_PRESCALER_DIV1;
 	serial_port.AdvancedInit.AdvFeatureInit = UART_ADVFEATURE_NO_INIT;
-
 	assert(HAL_UART_Init(&serial_port) == HAL_OK);
+
+	RCC_PeriphCLKInitTypeDef PeriphClkInitStruct = {0};
+
+#if defined(STM32H7)
 	assert(HAL_UARTEx_SetTxFifoThreshold(&serial_port, UART_TXFIFO_THRESHOLD_1_8) == HAL_OK);
 	assert(HAL_UARTEx_SetRxFifoThreshold(&serial_port, UART_RXFIFO_THRESHOLD_1_8) == HAL_OK);
 	assert(HAL_UARTEx_DisableFifoMode(&serial_port) == HAL_OK);
 
-	RCC_PeriphCLKInitTypeDef PeriphClkInitStruct = {0};
 
     PeriphClkInitStruct.PeriphClockSelection = p_clock;
     PeriphClkInitStruct.Usart234578ClockSelection = RCC_USART234578CLKSOURCE_D2PCLK1;
     assert(HAL_RCCEx_PeriphCLKConfig(&PeriphClkInitStruct) == HAL_OK);
+#elif defined(STM32H5)
+
+    PeriphClkInitStruct.PeriphClockSelection = p_clock;
+    PeriphClkInitStruct.Usart3ClockSelection = RCC_USART3CLKSOURCE_PCLK1;
+    assert (HAL_RCCEx_PeriphCLKConfig(&PeriphClkInitStruct) == HAL_OK);
+#endif
+
 
     ARTOS::gpio_config(rx_pin);
     ARTOS::gpio_config(tx_pin);

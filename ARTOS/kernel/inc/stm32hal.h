@@ -11,6 +11,9 @@
 #ifdef STM32H7
 #include "stm32h7xx.h"
 #include "stm32h7xx_hal.h"
+#elif defined(STM32H5)
+#include "stm32h5xx.h"
+#include "stm32h5xx_hal.h"
 #else
 #error "Target CPU not defined"
 #endif

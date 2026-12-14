@@ -1,0 +1,33 @@
+/*
+ * artos_config_nucleo_h503.h
+ *
+ *  Created on: Dec 14, 2026
+ *      Author: corrado
+ */
+
+#ifndef BOARDS_INC_ARTOS_CONFIG_NUCLEO_H503_H_
+#define BOARDS_INC_ARTOS_CONFIG_NUCLEO_H503_H_
+
+
+#define ARTOS_BOARD_NAME	"NUCLEO-H503"
+#define ARTOS_CPU_NAME		"STM32H503"
+
+#define LD2		GPIO_OUTPUT(GPIO_A, 5, GPIO_PP)
+
+
+// board configuration
+#define ARTOS_USE_SERIAL
+
+#define ARTOS_USE_CONSOLE
+#define ARTOS_CONSOLE_UART			USART3
+#define ARTOS_CONSOLE_BAUD_RATE 	9600
+
+//    PA4     ------> USART3_TX
+//    PA3     ------> USART3_RX
+#define ARTOS_CONSOLE_TX			GPIO_ALTERNATE(GPIO_A, 4, GPIO_AF13_USART3, GPIO_PP)
+#define ARTOS_CONSOLE_RX			GPIO_ALTERNATE(GPIO_A, 3, GPIO_AF13_USART3, GPIO_PP)
+
+#define ARTOS_USE_I2C
+#define ARTOS_USE_SPI
+
+#endif /* BOARDS_INC_ARTOS_CONFIG_NUCLEO_H503_H_ */

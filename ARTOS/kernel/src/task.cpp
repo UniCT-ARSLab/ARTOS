@@ -42,8 +42,10 @@ uint32_t ARTOS::GetTicks()
 
 void ARTOS::Init()
 {
+#if defined(STM32H7)
 	SCB_EnableICache();
 	SCB_EnableDCache();
+#endif
 	HAL_Init();
     SystemClock_Config();
     init_wait_queue_pool();
@@ -76,5 +78,10 @@ void ARTOS::Banner()
 	printf("MCU Type         : " ARTOS_CPU_NAME "\n");
 	printf("Clock Frequency  : %ld MHz\n", SystemCoreClock / 1000000);
 	printf("\n\n\n");
+}
+
+extern "C" void Error_Handler(void)
+{
+	for(;;);
 }
 

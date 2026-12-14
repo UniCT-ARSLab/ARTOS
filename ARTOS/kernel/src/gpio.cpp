@@ -65,12 +65,14 @@ void ARTOS::gpio_config(t_gpio_spec gp)
 		__HAL_RCC_GPIOC_CLK_ENABLE();
 	else if (gpio == GPIOD)
 		__HAL_RCC_GPIOD_CLK_ENABLE();
+#if defined(STM32H7)
 	else if (gpio == GPIOE)
 		__HAL_RCC_GPIOE_CLK_ENABLE();
 	else if (gpio == GPIOF)
 		__HAL_RCC_GPIOF_CLK_ENABLE();
 	else if (gpio == GPIOG)
 		__HAL_RCC_GPIOG_CLK_ENABLE();
+#endif
 	else if (gpio == GPIOH)
 		__HAL_RCC_GPIOH_CLK_ENABLE();
 
@@ -98,7 +100,7 @@ void ARTOS::gpio_config(t_gpio_spec gp)
 
 	GPIO_InitStruct.Pin = 1 << GPIO_GET_PIN(gp);
 	GPIO_InitStruct.Pull = GPIO_NOPULL;
-	GPIO_InitStruct.Speed = GPIO_SPEED_HIGH;
+	GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_HIGH;
 	HAL_GPIO_Init(gpio, &GPIO_InitStruct);
 }
 

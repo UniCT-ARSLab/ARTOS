@@ -8,10 +8,7 @@
 
 #include "clock.h"
 
-void Error_Handler(void)
-{
-	for(;;);
-}
+void Error_Handler(void);
 
 #if defined(STM32H7) && defined(STM32H723xx)
 

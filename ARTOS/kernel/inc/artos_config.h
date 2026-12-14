@@ -13,8 +13,10 @@
 #define ARTOS_DEFAULT_STACK_SIZE_WORDS		1024
 #define ARTOS_WAIT_QUEUE_POOL_SIZE	64
 
-#ifdef BOARD_NUCLEO_H723
+#if defined(BOARD_NUCLEO_H723)
 #include "artos_config_nucleo_h723.h"
+#elif defined(BOARD_NUCLEO_H503)
+#include "artos_config_nucleo_h503.h"
 #else
 #error "Board not defined"
 #endif

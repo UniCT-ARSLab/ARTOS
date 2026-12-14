@@ -1,5 +1,5 @@
 
-#ifdef STM32H7
+#if defined(STM32H7) || defined(STM32H5)
 
 #include "artos_config.h"
 #include <string.h>

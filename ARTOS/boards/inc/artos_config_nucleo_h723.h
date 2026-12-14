@@ -18,6 +18,7 @@
 
 // board configuration
 #define ARTOS_USE_SERIAL
+
 #define ARTOS_USE_CONSOLE
 #define ARTOS_CONSOLE_UART			USART3
 #define ARTOS_CONSOLE_BAUD_RATE 	2400
