@@ -159,3 +159,6 @@ HAL_StatusTypeDef ARTOS::I2C::read_registers(uint16_t DevAddress, uint16_t MemAd
 	return ret;
 }
 
+#ifdef ARTOS_USE_I2C1
+ARTOS::I2C i2c1(I2C1, ARTOS_I2C1_SPEED, ARTOS_I2C1_SCL, ARTOS_I2C1_SDA);
+#endif

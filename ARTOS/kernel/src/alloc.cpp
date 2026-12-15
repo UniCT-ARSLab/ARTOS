@@ -7,6 +7,7 @@
 
 #include <stdlib.h>
 #include <new>
+#include <malloc.h>
 #include "alloc.h"
 #include "stm32hal.h"
 #include "semaphore.h"
@@ -53,4 +54,3 @@ void operator delete(void* ptr) noexcept
 	artos_free(ptr);
 //    __enable_irq();
 }
-

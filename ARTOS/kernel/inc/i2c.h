@@ -32,6 +32,11 @@ namespace ARTOS {
                                     			uint8_t *pData, uint16_t Size, uint32_t Timeout = -1);
 	};
 };
+
+#ifdef ARTOS_USE_I2C1
+extern ARTOS::I2C i2c1;
+#endif
+
 #endif
 
 #endif /* KERNEL_INC_I2C_H_ */

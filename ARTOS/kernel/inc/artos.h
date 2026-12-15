@@ -15,5 +15,9 @@
 #include "queue.h"
 #include "gpio.h"
 #include "uart.h"
+#include "i2c.h"
+#include "spi.h"
+#include "timer.h"
+#include "drivers.h"
 
 #endif /* KERNEL_INC_ARTOS_H_ */
