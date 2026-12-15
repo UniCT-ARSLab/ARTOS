@@ -56,3 +56,44 @@ ARTOS::I3C::~I3C()
 	if (i3c_port.Instance != NULL)
 		HAL_I3C_DeInit(&i3c_port);
 }
+
+
+HAL_StatusTypeDef ARTOS::I3C::read(I3C_PrivateTypeDef *aPrivateDescriptor, I3C_XferTypeDef *aContextBuffers)
+{
+	HAL_StatusTypeDef ret;
+
+    ret = HAL_I3C_AddDescToFrame(&i3c_port, NULL, &aPrivateDescriptor[0], &aContextBuffers[0],
+                               aContextBuffers[0].CtrlBuf.Size, I3C_PRIVATE_WITHOUT_ARB_RESTART);
+    if (ret != HAL_OK) return ret;
+
+	ret = HAL_I3C_Ctrl_Transmit(&i3c_port, &aContextBuffers[0], 100);
+	if (ret != HAL_OK) return ret;
+
+	while ((HAL_I3C_GetState(&i3c_port) != HAL_I3C_STATE_READY) &&
+		   (HAL_I3C_GetState(&i3c_port) != HAL_I3C_STATE_LISTEN)) {}
+
+    ret = HAL_I3C_AddDescToFrame(&i3c_port, NULL, &aPrivateDescriptor[1], &aContextBuffers[1],
+                                aContextBuffers[1].CtrlBuf.Size, I3C_PRIVATE_WITHOUT_ARB_STOP);
+    if (ret != HAL_OK) return ret;
+
+    ret = HAL_I3C_Ctrl_Receive(&i3c_port, &aContextBuffers[1], 100);
+
+    return ret;
+}
+
+HAL_StatusTypeDef ARTOS::I3C::write(I3C_PrivateTypeDef *aPrivateDescriptor, I3C_XferTypeDef *aContextBuffers)
+{
+    HAL_StatusTypeDef ret;
+    ret = HAL_I3C_AddDescToFrame(&i3c_port, NULL, &aPrivateDescriptor[0], &aContextBuffers[0],
+                                   aContextBuffers[0].CtrlBuf.Size, I3C_PRIVATE_WITHOUT_ARB_STOP);
+    if (ret != HAL_OK) return ret;
+
+    ret = HAL_I3C_Ctrl_Transmit(&i3c_port, &aContextBuffers[0], 100);
+    return ret;
+}
+
+
+#ifdef ARTOS_USE_I3C1
+ARTOS::I3C i3c1(I3C1, ARTOS_I3C1_SPEED, ARTOS_I3C1_SCL, ARTOS_I3C1_SDA);
+#endif
+

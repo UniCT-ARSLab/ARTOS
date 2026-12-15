@@ -26,16 +26,14 @@ namespace ARTOS {
 		{ i3c_port.Instance = NULL; };
 		virtual ~I3C();
 		virtual void open();
-//		virtual HAL_StatusTypeDef write_registers(uint16_t DevAddress, uint16_t MemAddress,
-//                                    			uint8_t *pData, uint16_t Size, uint32_t Timeout = -1);
-//		virtual HAL_StatusTypeDef read_registers(uint16_t DevAddress, uint16_t MemAddress,
-//                                    			uint8_t *pData, uint16_t Size, uint32_t Timeout = -1);
+		virtual HAL_StatusTypeDef read(I3C_PrivateTypeDef *aPrivateDescriptor, I3C_XferTypeDef *aContextBuffers);
+		virtual HAL_StatusTypeDef write(I3C_PrivateTypeDef *aPrivateDescriptor, I3C_XferTypeDef *aContextBuffers);
 	};
 };
 
-//#ifdef ARTOS_USE_I2C1
-//extern ARTOS::I2C i2c1;
-//#endif
+#ifdef ARTOS_USE_I3C1
+extern ARTOS::I3C i3c1;
+#endif
 
 #endif
 
