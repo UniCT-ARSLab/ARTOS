@@ -7,7 +7,6 @@
 #include "alloc.h"
 
 static TCB_t tcbs[ARTOS_MAX_TASKS];
-//static uint32_t task_stacks[MAX_TASKS][STACK_SIZE] __attribute__((aligned(8)));
 static uint8_t task_count = 0;
 volatile uint8_t current_task = 0, last_ready_task = -1;
 volatile uint8_t artos_running = 0;

@@ -11,7 +11,7 @@
 // kernel configuration
 #define ARTOS_MAX_TASKS 					8
 #define ARTOS_DEFAULT_STACK_SIZE_WORDS		1024
-#define ARTOS_WAIT_QUEUE_POOL_SIZE	32
+#define ARTOS_WAIT_QUEUE_POOL_SIZE			ARTOS_MAX_TASKS
 
 #if defined(BOARD_NUCLEO_H723)
 #include "artos_config_nucleo_h723.h"
