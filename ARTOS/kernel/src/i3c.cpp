@@ -93,6 +93,60 @@ HAL_StatusTypeDef ARTOS::I3C::write(I3C_PrivateTypeDef *aPrivateDescriptor, I3C_
 }
 
 
+HAL_StatusTypeDef ARTOS::I3C::assign_dynamic_address(uint8_t address)
+{
+	HAL_StatusTypeDef status;
+	uint64_t payload;
+
+	if ((status = HAL_I3C_DeInit(&i3c_port)) != HAL_OK) {
+		return status;
+	}
+
+	// set i3c bus frequency to 1 MHz before dynamic address assignment
+	i3c_port.Instance = peripheral;
+	i3c_port.Mode = HAL_I3C_MODE_CONTROLLER;
+	i3c_port.Init.CtrlBusCharacteristic.SDAHoldTime = HAL_I3C_SDA_HOLD_TIME_1_5;
+	i3c_port.Init.CtrlBusCharacteristic.WaitTime = HAL_I3C_OWN_ACTIVITY_STATE_0;
+	i3c_port.Init.CtrlBusCharacteristic.SCLPPLowDuration = 0x63;
+	i3c_port.Init.CtrlBusCharacteristic.SCLI3CHighDuration = 0x63;
+	i3c_port.Init.CtrlBusCharacteristic.SCLODLowDuration = 0x63;
+	i3c_port.Init.CtrlBusCharacteristic.SCLI2CHighDuration = 0x00;
+	i3c_port.Init.CtrlBusCharacteristic.BusFreeDuration = 0x27;
+	i3c_port.Init.CtrlBusCharacteristic.BusIdleDuration = 0xc6;
+	if ((status = HAL_I3C_Init(&i3c_port)) != HAL_OK) {
+		return status;
+	}
+
+	// NOTE: for the moment apply static address as dynamic address
+	do {
+		status = HAL_I3C_Ctrl_DynAddrAssign(&i3c_port, &payload, I3C_RSTDAA_THEN_ENTDAA, 5000);
+		if (status == HAL_BUSY) {
+			HAL_I3C_Ctrl_SetDynAddr(&i3c_port, address & 0x7F);
+			//dev_count++;
+			//dev_payload[dev_count - 1] = payload;
+		}
+	} while (status == HAL_BUSY);
+
+	// set i3c bus frequency to 10 MHz after dynamic address assignement
+	if ((status = HAL_I3C_DeInit(&i3c_port)) != HAL_OK) {
+		return status;
+	}
+	i3c_port.Instance = peripheral;
+	i3c_port.Mode = HAL_I3C_MODE_CONTROLLER;
+	i3c_port.Init.CtrlBusCharacteristic.SDAHoldTime = HAL_I3C_SDA_HOLD_TIME_1_5;
+	i3c_port.Init.CtrlBusCharacteristic.WaitTime = HAL_I3C_OWN_ACTIVITY_STATE_0;
+	i3c_port.Init.CtrlBusCharacteristic.SCLPPLowDuration = 0x09;
+	i3c_port.Init.CtrlBusCharacteristic.SCLI3CHighDuration = 0x09;
+	i3c_port.Init.CtrlBusCharacteristic.SCLODLowDuration = 0x47;
+	i3c_port.Init.CtrlBusCharacteristic.SCLI2CHighDuration = 0x00;
+	i3c_port.Init.CtrlBusCharacteristic.BusFreeDuration = 0x27;
+	i3c_port.Init.CtrlBusCharacteristic.BusIdleDuration = 0xc6;
+	if ( (status = HAL_I3C_Init(&i3c_port)) != HAL_OK) {
+		return status;
+	}
+
+}
+
 #ifdef ARTOS_USE_I3C1
 ARTOS::I3C i3c1(I3C1, ARTOS_I3C1_SPEED, ARTOS_I3C1_SCL, ARTOS_I3C1_SDA);
 #endif

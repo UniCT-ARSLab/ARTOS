@@ -28,6 +28,7 @@ namespace ARTOS {
 		virtual void open();
 		virtual HAL_StatusTypeDef read(I3C_PrivateTypeDef *aPrivateDescriptor, I3C_XferTypeDef *aContextBuffers);
 		virtual HAL_StatusTypeDef write(I3C_PrivateTypeDef *aPrivateDescriptor, I3C_XferTypeDef *aContextBuffers);
+		virtual HAL_StatusTypeDef assign_dynamic_address(uint8_t address);
 	};
 };
 
