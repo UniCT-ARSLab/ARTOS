@@ -1155,8 +1155,23 @@ int ARTOS::VL53L9CX::sensor_init()
     return ret;
 }
 
+
 int ARTOS::VL53L9CX::init(int profile_id)
 {
+	ARTOS::gpio_config(xshut_pin);
+	ARTOS::gpio_config(intr_pin);
+
+	device->open();
+
+	if (timer != NULL) {
+		timer->init_pwm(0, 19); // init for PWM 12MHz
+		// PSC = 0 (div 1)
+		// ARR = 19 (i.e. 20)
+		timer->config_pwm_channel(timer_channel,clk_pin);
+		timer->set_duty(timer_channel, 10); // 50%
+	}
+
+	//ARTOS::gpio_config(clk_pin);
     //p_dev = &device[DEVICE_ID];
 
     /* select the profile configuration to be applied */
@@ -1173,7 +1188,8 @@ int ARTOS::VL53L9CX::init(int profile_id)
 //		while (1) ;
 //		return;
 //	}
-//    //p_buffer = malloc(buffer_size);
+
+    frame_buffer = (uint8_t *)malloc(buffer_size);
 
     power_reset();
 	device->assign_dynamic_address(device_address);

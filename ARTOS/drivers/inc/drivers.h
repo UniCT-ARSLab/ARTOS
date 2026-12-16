@@ -18,4 +18,8 @@
 #include "../hts221/hts221.h"
 #endif
 
+#ifdef ARTOS_USE_VL53L9CX
+#include "../vl53l9cx/vl53l9cx.h"
+#endif
+
 #endif /* DRIVERS_INC_DRIVERS_H_ */

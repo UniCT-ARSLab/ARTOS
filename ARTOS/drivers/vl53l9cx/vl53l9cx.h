@@ -10,6 +10,7 @@
 
 #include "i3c.h"
 #include "gpio.h"
+#include "timer.h"
 
 /**
  * @defgroup VL53L9_VERSION
@@ -286,6 +287,8 @@ namespace ARTOS {
 
 	class VL53L9CX {
 		I3C	* device;
+		Timer * timer;
+		int timer_channel;
 		t_gpio_spec clk_pin, xshut_pin, intr_pin;
 		uint8_t device_address;
 	    vl53l9_vdda_t vdda;
@@ -294,6 +297,7 @@ namespace ARTOS {
 	    uint8_t instance_id;
 	    vl53l9_profile_t * profile;
 	    uint16_t buffer_size;
+	    uint8_t * frame_buffer;
 
 		int _write_cmd(_command_t cmd, uint32_t timeout_ms);
 		_fsm_state_t _get_fsm_state();
@@ -335,8 +339,10 @@ namespace ARTOS {
 		int get_status(vl53l9_status_t *status);
 		int set_profile(vl53l9_profile_t *p_profile);
 
-		VL53L9CX(I3C * dev, int _clk, int _xshut, int _intr)
+		VL53L9CX(I3C * dev, int _clk, int _xshut, int _intr, Timer * tim = NULL, int tim_ch = -1)
 			: device(dev),
+			  timer(tim),
+			  timer_channel(tim_ch),
 			  clk_pin(_clk),
 			  xshut_pin(_xshut),
 			  intr_pin(_intr),
@@ -345,7 +351,7 @@ namespace ARTOS {
 		      vddio(VDDIO_1V8),
 		      ext_clock(12.0e6)
 			  { };
-		virtual ~VL53L9CX();
+		virtual ~VL53L9CX() {};
 		virtual void power_reset();
 		virtual void power_enable(bool e);
 		virtual int init(int profile_id);

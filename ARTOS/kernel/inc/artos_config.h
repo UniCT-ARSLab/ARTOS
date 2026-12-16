@@ -21,4 +21,6 @@
 #error "Board not defined"
 #endif
 
+#include "artos_user.h"
+
 #endif /* ARTOS_CONFIG_H_ */

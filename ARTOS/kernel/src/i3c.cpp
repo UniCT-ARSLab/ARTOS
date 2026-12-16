@@ -145,6 +145,7 @@ HAL_StatusTypeDef ARTOS::I3C::assign_dynamic_address(uint8_t address)
 		return status;
 	}
 
+	return HAL_OK;
 }
 
 #ifdef ARTOS_USE_I3C1
