@@ -8,7 +8,7 @@
 
 void Error_Handler(void);
 
-#if defined(STM32H5) && defined(STM32H503xx)
+#if defined(STM32H5) //&& defined(STM32H503xx)
 
 
 void SystemClock_Config(void)

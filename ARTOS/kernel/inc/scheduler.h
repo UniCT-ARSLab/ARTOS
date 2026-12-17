@@ -12,7 +12,8 @@
 typedef enum {
 	WAIT_NOP = 0,
 	WAIT_LOCK_PENDING,
-	WAIT_LOCK_ACQUIRED
+	WAIT_LOCK_ACQUIRED,
+	WAIT_EVENT_PENDING
 } WaitState_t;
 
 typedef enum {
@@ -29,6 +30,7 @@ typedef struct {
     void * waiter;
     TaskState_t state;
     WaitState_t wait_state;
+    uint32_t event_mask;
     uint32_t delay_ticks; // Contatore millisecondi residui
 } TCB_t;
 
@@ -41,8 +43,10 @@ void Task_Delay(uint32_t ms);
 
 uint32_t Task_Get_Delay_Ticks(int tid);
 void Task_Block_I(void * waiter);
+void Task_Event_Block_I(uint32_t mask);
 void Task_Timed_Block_I(void * waiter, uint32_t ms);
 void Task_WakeUp_I(int tid);
+void Task_Event_WakeUp_I(uint32_t bits);
 void Task_Yield_I(int tid);
 uint32_t Scheduler_GetTick(void);
 int Task_Wait_State(int tid);

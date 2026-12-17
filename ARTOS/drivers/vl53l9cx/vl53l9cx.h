@@ -8,6 +8,10 @@
 #ifndef DRIVERS_VL53L9CX_VL53L9CX_H_
 #define DRIVERS_VL53L9CX_VL53L9CX_H_
 
+#include "artos_config.h"
+
+#ifdef ARTOS_USE_VL53L9CX
+
 #include "i3c.h"
 #include "gpio.h"
 #include "timer.h"
@@ -316,6 +320,8 @@ namespace ARTOS {
 		int _get_raw_buffer_size(uint8_t binning, uint16_t *p_size);
 		int _init_default_config();
 
+		int _parse_frame(uint8_t *buffer, size_t buffer_size, vl53l9_frame_t *p_frame);
+
 		virtual int sensor_init();
 	public:
 		int set_com_config(uint8_t address, uint8_t instance_id);
@@ -355,6 +361,7 @@ namespace ARTOS {
 		virtual void power_reset();
 		virtual void power_enable(bool e);
 		virtual int init(int profile_id);
+		virtual int sample(vl53l9_frame_t * frame);
 		virtual int start();
 		virtual int stop();
 		virtual int get_frame(uint8_t *p_buffer, uint16_t size);
@@ -363,5 +370,6 @@ namespace ARTOS {
 	};
 
 };
+#endif
 
 #endif /* DRIVERS_VL53L9CX_VL53L9CX_H_ */

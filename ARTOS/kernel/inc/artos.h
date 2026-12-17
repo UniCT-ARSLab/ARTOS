@@ -11,6 +11,7 @@
 #include "artos_config.h"
 #include "scheduler.h"
 #include "task.h"
+#include "exti.h"
 #include "semaphore.h"
 #include "queue.h"
 #include "gpio.h"

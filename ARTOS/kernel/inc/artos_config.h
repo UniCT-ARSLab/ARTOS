@@ -17,6 +17,8 @@
 #include "artos_config_nucleo_h723.h"
 #elif defined(BOARD_NUCLEO_H503)
 #include "artos_config_nucleo_h503.h"
+#elif defined(BOARD_NUCLEO_H563)
+#include "artos_config_nucleo_h563.h"
 #else
 #error "Board not defined"
 #endif

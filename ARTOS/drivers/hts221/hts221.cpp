@@ -8,6 +8,8 @@
 
 #include "hts221.h"
 
+#ifdef ARTOS_USE_HTS221
+
 void ARTOS::HTS221::open()
 {
 	uint8_t calib_registers[6];
@@ -26,3 +28,4 @@ void ARTOS::HTS221::open()
 	}
 }
 
+#endif

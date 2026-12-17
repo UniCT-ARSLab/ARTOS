@@ -5,6 +5,9 @@
  *      Author: corrado
  */
 
+#include "artos_config.h"
+
+#ifdef ARTOS_USE_VL53L9CX
 #include <string.h>
 #include "task.h"
 #include "vl53l9cx.h"
@@ -42,6 +45,13 @@
             return ret; \
         }               \
     } while (0)
+
+typedef struct {
+    uint8_t _binning;
+    uint8_t _width;
+    uint8_t _height;
+} _resolution_lut_t;
+
 
 
 /* private global variables **************************************************/
@@ -129,6 +139,22 @@ static unsigned int _get_raw_frame_resolution(uint8_t binning) {
     }
 
     return ret;
+}
+
+static size_t _get_raw_resolution(uint8_t binning) {
+
+    size_t resolution = 0;
+
+    static const _resolution_lut_t lut[] = { { 2, 54, 42 }, { 4, 24, 24 }, { 6, 18, 14 },
+                                             { 8, 12, 10 }, { 12, 8, 8 },  { 24, 4, 4 } };
+
+    for (uint8_t i = 0; i < (sizeof(lut) / sizeof(lut[0])); i++) {
+        if (lut[i]._binning == binning) {
+            resolution = (size_t)lut[i]._width * (size_t)lut[i]._height;
+            break;
+        }
+    }
+    return resolution;
 }
 
 
@@ -400,8 +426,8 @@ int ARTOS::VL53L9CX::_wait_for_state(_fsm_state_t state, uint32_t timeout_ms)
     _fsm_state_t current_state;
 
     do {
-        ARTOS::Delay(1);
-        elapsed_time_ms++;
+        ARTOS::Delay(2);
+        elapsed_time_ms+=2;
         current_state = _get_fsm_state();
     } while ((current_state != state) && (elapsed_time_ms < timeout_ms));
 
@@ -1094,6 +1120,37 @@ int ARTOS::VL53L9CX::set_profile(vl53l9_profile_t *p_profile)
     return 0;
 }
 
+int ARTOS::VL53L9CX::_parse_frame(uint8_t *buffer, size_t buffer_size, vl53l9_frame_t *p_frame)
+{
+
+    if ((buffer == NULL) || (p_frame == NULL)) {
+        return -1;
+    }
+
+    p_frame->p_metadata = (vl53l9_meta_t *)&buffer[buffer_size - sizeof(vl53l9_meta_t)];
+
+    size_t resolution = _get_raw_resolution((uint8_t)p_frame->p_metadata->binning);
+
+    size_t dss_size = resolution / 2u;
+    if (buffer_size < ((resolution * 3u * 2u) + dss_size)) {
+        return -1;
+    }
+
+    // set pointers to the right location in the raw data buffer
+    size_t offset = 0;
+    p_frame->p_distance = (vl53l9_distance_t *)&buffer[offset];
+    offset += (uint16_t)(resolution * 2u);
+
+    p_frame->p_amplitude = (uint16_t *)&buffer[offset];
+    offset += (uint16_t)(resolution * 2u);
+
+    p_frame->p_ambient = (uint16_t *)&buffer[offset];
+    offset += (uint16_t)(resolution * 2u);
+
+    p_frame->p_dss_lut = &buffer[offset]; // NOTE: no check since dss is always enabled
+
+    return 0;
+}
 
 void ARTOS::VL53L9CX::power_reset()
 {
@@ -1155,13 +1212,10 @@ int ARTOS::VL53L9CX::sensor_init()
     return ret;
 }
 
-
 int ARTOS::VL53L9CX::init(int profile_id)
 {
 	ARTOS::gpio_config(xshut_pin);
 	ARTOS::gpio_config(intr_pin);
-
-	device->open();
 
 	if (timer != NULL) {
 		timer->init_pwm(0, 19); // init for PWM 12MHz
@@ -1203,12 +1257,52 @@ int ARTOS::VL53L9CX::init(int profile_id)
     set_profile(profile);
 
     ret = set_sync_mode(VL53L9_SYNC_MANUAL);
+    if (ret) {
+        //handle_error("vl53l9_init");
+        return ret;
+    }
+    ret = start();
 	return ret;
-
-//    ret = vl53l9_start(p_dev);
-//    if (ret) {
-//        handle_error("vl53l9_start");
-//        return;
-//    }
-
 }
+
+
+int ARTOS::VL53L9CX::sample(vl53l9_frame_t * frame)
+{
+
+	int ret = trigger_frame();
+	if (ret) {
+		return ret;
+	}
+
+	while(ARTOS::gpio_read(intr_pin) != 0) { };
+//	ret = platform_wait_for_event(PLATFORM_GPIO_IT_EVT, 1000);
+//	if (ret) {
+//		handle_error("platform_wait_for_event");
+//		return NULL;
+//	}
+//
+//	platform_acknowledge_event(PLATFORM_GPIO_IT_EVT);
+
+	ret = get_frame(frame_buffer, buffer_size);
+	if (ret) {
+		return ret;
+	}
+	ret = _parse_frame(frame_buffer, buffer_size, frame);
+	if (ret) {
+		return ret;
+	}
+
+#if 0
+	/* measure frame rate */
+	stop_time = platform_profiler_get_timestamp();
+	int frame_rate = (1.0f / (float)(platform_profiler_convert_to_us(stop_time - start_time))) * 1000000;
+	start_time = stop_time;
+	printf("Simple Ranging: Frame n. %lu, rate %d, H %u, W %u\n",
+			frame.p_metadata->frame_counter, (unsigned int)frame_rate,
+			frame.p_metadata->frame_height,frame.p_metadata->frame_width);
+
+#endif
+	return ret;
+}
+#endif
+

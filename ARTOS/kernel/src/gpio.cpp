@@ -51,6 +51,8 @@ GPIO_TypeDef * gpio_table [8]= {
 #endif
 };
 
+static void exti_enable(uint32_t pin);
+
 void ARTOS::gpio_config(t_gpio_spec gp)
 {
 	GPIO_InitTypeDef GPIO_InitStruct = {0};
@@ -65,7 +67,7 @@ void ARTOS::gpio_config(t_gpio_spec gp)
 		__HAL_RCC_GPIOC_CLK_ENABLE();
 	else if (gpio == GPIOD)
 		__HAL_RCC_GPIOD_CLK_ENABLE();
-#if defined(STM32H7)
+#if defined(STM32H7) || defined(STM32H563xx)
 	else if (gpio == GPIOE)
 		__HAL_RCC_GPIOE_CLK_ENABLE();
 	else if (gpio == GPIOF)
@@ -76,16 +78,27 @@ void ARTOS::gpio_config(t_gpio_spec gp)
 	else if (gpio == GPIOH)
 		__HAL_RCC_GPIOH_CLK_ENABLE();
 
-	switch (GPIO_GET_TYPE(gp)) {
+	uint16_t ty = GPIO_GET_TYPE(gp);
+	switch (ty) {
 	case GPIO_TYPE_INPUT:
 		GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
 		break;
+
+	case GPIO_TYPE_IT_FALLING:
+		GPIO_InitStruct.Mode = GPIO_MODE_IT_FALLING;
+		break;
+
+	case GPIO_TYPE_IT_RISING:
+		GPIO_InitStruct.Mode = GPIO_MODE_IT_RISING;
+		break;
+
 	case GPIO_TYPE_OUTPUT:
 		if (GPIO_GET_OD(gp))
 			GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_OD;
 		else
 			GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
 		break;
+
 	case GPIO_TYPE_ALTERNATE:
 		if (GPIO_GET_OD(gp))
 			GPIO_InitStruct.Mode = GPIO_MODE_AF_OD;
@@ -93,15 +106,20 @@ void ARTOS::gpio_config(t_gpio_spec gp)
 			GPIO_InitStruct.Mode = GPIO_MODE_AF_PP;
 		GPIO_InitStruct.Alternate = GPIO_GET_AF(gp);
 		break;
+
 	case GPIO_TYPE_ANALOG:
 		GPIO_InitStruct.Mode = GPIO_MODE_ANALOG;
 		break;
+
 	}
 
 	GPIO_InitStruct.Pin = 1 << GPIO_GET_PIN(gp);
 	GPIO_InitStruct.Pull = GPIO_NOPULL;
 	GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_HIGH;
 	HAL_GPIO_Init(gpio, &GPIO_InitStruct);
+
+	if (ty == GPIO_TYPE_IT_FALLING || ty == GPIO_TYPE_IT_RISING)
+		exti_enable(GPIO_GET_PIN(gp));
 }
 
 void ARTOS::gpio_write(t_gpio_spec gp, int val)
@@ -120,3 +138,25 @@ void ARTOS::gpio_toggle(t_gpio_spec gp)
     return HAL_GPIO_TogglePin(GPIO_GET_PORT(gp), 1 << GPIO_GET_PIN(gp));
 }
 
+
+static void exti_enable(uint32_t pin)
+{
+	switch(pin) {
+	case 0: NVIC_EnableIRQ(EXTI0_IRQn);break;
+	case 1: NVIC_EnableIRQ(EXTI1_IRQn);break;
+	case 2: NVIC_EnableIRQ(EXTI2_IRQn);break;
+	case 3: NVIC_EnableIRQ(EXTI3_IRQn);break;
+	case 4: NVIC_EnableIRQ(EXTI4_IRQn);break;
+	case 5: NVIC_EnableIRQ(EXTI5_IRQn);break;
+	case 6: NVIC_EnableIRQ(EXTI6_IRQn);break;
+	case 7: NVIC_EnableIRQ(EXTI7_IRQn);break;
+	case 8: NVIC_EnableIRQ(EXTI8_IRQn);break;
+	case 9: NVIC_EnableIRQ(EXTI9_IRQn);break;
+	case 10: NVIC_EnableIRQ(EXTI10_IRQn);break;
+	case 11: NVIC_EnableIRQ(EXTI11_IRQn);break;
+	case 12: NVIC_EnableIRQ(EXTI12_IRQn);break;
+	case 13: NVIC_EnableIRQ(EXTI13_IRQn);break;
+	case 14: NVIC_EnableIRQ(EXTI14_IRQn);break;
+	case 15: NVIC_EnableIRQ(EXTI15_IRQn);break;
+	}
+}

@@ -9,8 +9,34 @@
 #include "gpio.h"
 #include "atomic.h"
 
+#if defined(ARTOS_USE_I3C)
+
+#if defined(STM32H7)
+static void i3c_clock_enable(I2C_TypeDef * p, uint32_t & peripheral_clock, uint32_t & clock_source)
+{
+//	if (p == I2C1) {
+//		__HAL_RCC_I2C1_CLK_ENABLE();
+//		peripheral_clock = RCC_PERIPHCLK_I2C123;
+//		clock_source = RCC_I2C123CLKSOURCE_D2PCLK1;
+//	}
+}
+#elif defined(STM32H5)
+static void i3c_clock_enable(I3C_TypeDef * p, uint32_t & peripheral_clock, uint32_t & clock_source)
+{
+	if (p == I3C1) {
+		__HAL_RCC_I3C1_CLK_ENABLE();
+		peripheral_clock = RCC_PERIPHCLK_I3C1;
+		clock_source = RCC_I3C1CLKSOURCE_PCLK1;
+	}
+}
+#endif
+
 void ARTOS::I3C::open()
 {
+	uint32_t peripheral_clock, clock_source;
+
+	i3c_clock_enable(peripheral, peripheral_clock, clock_source);
+
 	I3C_FifoConfTypeDef sFifoConfig = {0};
 	I3C_CtrlConfTypeDef sCtrlConfig = {0};
 
@@ -150,5 +176,7 @@ HAL_StatusTypeDef ARTOS::I3C::assign_dynamic_address(uint8_t address)
 
 #ifdef ARTOS_USE_I3C1
 ARTOS::I3C i3c1(I3C1, ARTOS_I3C1_SPEED, ARTOS_I3C1_SCL, ARTOS_I3C1_SDA);
+#endif
+
 #endif
 

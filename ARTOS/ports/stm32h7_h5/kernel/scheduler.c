@@ -162,11 +162,34 @@ void Task_Block_I(void * waiter)
     SCB->ICSR |= SCB_ICSR_PENDSVSET_Msk; // Start context switch
 }
 
+void Task_Event_Block_I(uint32_t mask)
+{
+    if (current_task == 0) return;
+
+    tcbs[current_task].delay_ticks = 0;
+    tcbs[current_task].state = TASK_BLOCKED;
+    tcbs[current_task].event_mask = mask;
+    tcbs[current_task].wait_state = WAIT_EVENT_PENDING;
+    Schedule_Next();
+    SCB->ICSR |= SCB_ICSR_PENDSVSET_Msk; // Start context switch
+}
+
 void Task_WakeUp_I(int tid)
 {
     tcbs[tid].state = TASK_READY;
     tcbs[tid].wait_state = WAIT_LOCK_ACQUIRED;
 }
+
+void Task_Event_WakeUp_I(uint32_t bits)
+{
+    for (uint8_t i = 0; i < task_count; i++) {
+        if (tcbs[i].state == TASK_BLOCKED && (tcbs[i].event_mask & bits) != 0) {
+            tcbs[i].state = TASK_READY;
+            tcbs[i].event_mask = 0;
+        }
+    }
+}
+
 
 void Task_Yield_I(int tid)
 {
@@ -183,7 +206,7 @@ void SysTick_Handler(void)
 {
     HAL_IncTick();
 
-    // Update BLOCKED tasks timers (Skip Idle Task)
+    // Update TASK_WAIT_TIME tasks timers (Skip Idle Task)
     for (uint8_t i = 1; i < task_count; i++) {
         if (tcbs[i].state == TASK_WAIT_TIME) {
             if (tcbs[i].delay_ticks > 0) {

@@ -8,6 +8,8 @@
 
 #include "tcs34725.h"
 
+#ifdef ARTOS_USE_TCS34725
+
 void ARTOS::TCS34725::open()
 {
 	interface->open();
@@ -21,3 +23,4 @@ void ARTOS::TCS34725::set_int(bool v)
 		en_reg &= 0xef;
 	interface->write_registers(address, 0xa0, &en_reg, 1);
 }
+#endif
