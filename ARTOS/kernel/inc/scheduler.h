@@ -34,6 +34,8 @@ typedef struct {
     uint32_t delay_ticks; // Contatore millisecondi residui
 } TCB_t;
 
+#define ARTOS_PRIORITY_DEFAULT	128
+
 void halt();
 
 void Scheduler_Init(void);
