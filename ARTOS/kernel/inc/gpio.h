@@ -34,8 +34,8 @@ typedef uint32_t t_gpio_spec;
 #define GPIO_TYPE_IT_FALLING	4
 #define GPIO_TYPE_IT_RISING		5
 
-#define GPIO_PP				0
-#define GPIO_OD				1
+#define GPIO_PUSH_PULL		0
+#define GPIO_OPEN_DRAIN		1
 
 #define GPIO_NO_PULL		0
 #define GPIO_PULL_UP		1
