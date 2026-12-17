@@ -65,35 +65,35 @@ void ARTOS::Serial::open()
     ARTOS::gpio_config(tx_pin);
 }
 
-void ARTOS::Serial::write(char ch)
+void ARTOS::Serial::put(char ch)
 {
 	HAL_UART_Transmit(&serial_port, (uint8_t *)&ch, 1, 0xFFFF);
 }
 
-void ARTOS::Serial::write(char * ch)
+void ARTOS::Serial::put(char * ch)
 {
 	HAL_UART_Transmit(&serial_port, (uint8_t *)ch, strlen(ch), 0xFFFF);
 }
 
-void ARTOS::Serial::write(char * ch, int len)
+void ARTOS::Serial::put(char * ch, int len)
 {
 	HAL_UART_Transmit(&serial_port, (uint8_t *)ch, len, 0xFFFF);
 }
 
-void ARTOS::Serial::write_atomic(char ch)
+void ARTOS::Serial::put_atomic(char ch)
 {
 	if (artos_running) m.acquire();
 	HAL_UART_Transmit(&serial_port, (uint8_t *)&ch, 1, 0xFFFF);
 	if (artos_running) m.release();
 }
 
-int ARTOS::Serial::read(char & ch, int timeout)
+int ARTOS::Serial::get(char & ch, int timeout)
 {
 	HAL_StatusTypeDef ret = HAL_UART_Receive(&serial_port, (uint8_t *)&ch, 1, timeout);
 	return ret == HAL_OK;
 }
 
-int ARTOS::Serial::read(char * ch, int len, int timeout)
+int ARTOS::Serial::get(char * ch, int len, int timeout)
 {
 	HAL_StatusTypeDef ret = HAL_UART_Receive(&serial_port, (uint8_t *)ch, len, timeout);
 	return ret == HAL_OK;
@@ -132,9 +132,9 @@ ARTOS::Serial console(ARTOS_CONSOLE_UART, ARTOS_CONSOLE_BAUD_RATE, ARTOS_CONSOLE
 
 PUTCHAR_PROTOTYPE
 {
-  console.write_atomic(ch);
+  console.put_atomic(ch);
   if (ch == '\n')
-	  console.write_atomic('\r');
+	  console.put_atomic('\r');
   return ch;
 }
 

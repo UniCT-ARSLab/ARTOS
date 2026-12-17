@@ -147,6 +147,7 @@ static void exti_enable(uint32_t pin)
 	case 2: NVIC_EnableIRQ(EXTI2_IRQn);break;
 	case 3: NVIC_EnableIRQ(EXTI3_IRQn);break;
 	case 4: NVIC_EnableIRQ(EXTI4_IRQn);break;
+#if defined(STM32H5)
 	case 5: NVIC_EnableIRQ(EXTI5_IRQn);break;
 	case 6: NVIC_EnableIRQ(EXTI6_IRQn);break;
 	case 7: NVIC_EnableIRQ(EXTI7_IRQn);break;
@@ -158,5 +159,18 @@ static void exti_enable(uint32_t pin)
 	case 13: NVIC_EnableIRQ(EXTI13_IRQn);break;
 	case 14: NVIC_EnableIRQ(EXTI14_IRQn);break;
 	case 15: NVIC_EnableIRQ(EXTI15_IRQn);break;
+#elif defined(STM32H7)
+	case 5:
+	case 6:
+	case 7:
+	case 8:
+	case 9: NVIC_EnableIRQ(EXTI9_5_IRQn);break;
+	case 10:
+	case 11:
+	case 12:
+	case 13:
+	case 14:
+	case 15: NVIC_EnableIRQ(EXTI15_10_IRQn);break;
+#endif
 	}
 }

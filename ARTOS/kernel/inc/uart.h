@@ -24,12 +24,12 @@ namespace ARTOS {
 		Serial(USART_TypeDef * sp, int br, int tx, int rx);
 		virtual ~Serial();
 		virtual void open();
-		virtual void write(char ch);
-		virtual void write(char * ch);
-		virtual void write(char * ch, int len);
-		virtual void write_atomic(char ch);
-		virtual int read(char & ch, int timeout = -1);
-		virtual int read(char * ch, int len, int timeout = -1);
+		virtual void put(char ch);
+		virtual void put(char * ch);
+		virtual void put(char * ch, int len);
+		virtual void put_atomic(char ch);
+		virtual int get(char & ch, int timeout = -1);
+		virtual int get(char * ch, int len, int timeout = -1);
 	};
 };
 #ifdef ARTOS_USE_CONSOLE
