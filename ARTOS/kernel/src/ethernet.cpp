@@ -5,8 +5,8 @@
  *      Author: corrado
  */
 
-#include "stm32h7xx_hal.h"
 #include <string.h>
+#include "ethernet.h"
 
 //#define ETH_RX_DESC_CNT         4
 //#define ETH_TX_DESC_CNT         4
@@ -65,29 +65,30 @@ extern "C" {
 } // extern "C"
 
 
-int ethernet_init(uint8_t *mac_addr)
+HAL_StatusTypeDef ARTOS::Ethernet::open(uint8_t *mac_addr)
 {
-	  heth.Instance = ETH;
-	  heth.Init.MACAddr = mac_addr;
-	  heth.Init.MediaInterface = HAL_ETH_RMII_MODE;
-	  heth.Init.TxDesc = DMATxDscrTab;
-	  heth.Init.RxDesc = DMARxDscrTab;
-	  heth.Init.RxBuffLen = ETH_MAX_PACKET_SIZE;
+	HAL_StatusTypeDef ret;
+	heth.Instance = peripheral;
+	heth.Init.MACAddr = mac_addr;
+	heth.Init.MediaInterface = HAL_ETH_RMII_MODE;
+	heth.Init.TxDesc = DMATxDscrTab;
+	heth.Init.RxDesc = DMARxDscrTab;
+	heth.Init.RxBuffLen = ETH_MAX_PACKET_SIZE;
 
-	  if (HAL_ETH_Init(&heth) != HAL_OK) {
-	    return -1;
-	  }
+	if ( (ret=HAL_ETH_Init(&heth)) != HAL_OK) {
+		return ret;
+	}
 
-	  memset(&TxConfig, 0, sizeof(ETH_TxPacketConfig));
-	  TxConfig.Attributes = ETH_TX_PACKETS_FEATURES_CSUM | ETH_TX_PACKETS_FEATURES_CRCPAD;
-	  TxConfig.ChecksumCtrl = ETH_CHECKSUM_IPHDR_PAYLOAD_INSERT_PHDR_CALC;
-	  TxConfig.CRCPadCtrl = ETH_CRC_PAD_INSERT;
+	memset(&TxConfig, 0, sizeof(ETH_TxPacketConfig));
+	TxConfig.Attributes = ETH_TX_PACKETS_FEATURES_CSUM | ETH_TX_PACKETS_FEATURES_CRCPAD;
+	TxConfig.ChecksumCtrl = ETH_CHECKSUM_IPHDR_PAYLOAD_INSERT_PHDR_CALC;
+	TxConfig.CRCPadCtrl = ETH_CRC_PAD_INSERT;
 
-	  /* Nota: NON serve più assegnare manualmente i descrittori qui.
-	     HAL_ETH_Start_IT() invocherà automaticamente HAL_ETH_RxAllocateCallback()
-	     per riempire tutti i descrittori RX prima di avviare il DMA. */
-	  if (HAL_ETH_Start_IT(&heth) != HAL_OK) {
-	    return -1;
-	  }
-	    return 0;
+	/* Nota: NON serve più assegnare manualmente i descrittori qui.
+	 HAL_ETH_Start_IT() invocherà automaticamente HAL_ETH_RxAllocateCallback()
+	 per riempire tutti i descrittori RX prima di avviare il DMA. */
+	if ((ret=HAL_ETH_Start_IT(&heth)) != HAL_OK) {
+		return ret;
+	}
+	return HAL_OK;
 }
