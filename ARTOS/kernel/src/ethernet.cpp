@@ -5,6 +5,10 @@
  *      Author: corrado
  */
 
+#include "artos_config.h"
+
+#if defined(ARTOS_USE_ETHERNET)
+
 #include <string.h>
 #include "ethernet.h"
 #include "ethernet_phy.h"
@@ -14,6 +18,8 @@
 #include "lwip/etharp.h"
 #include "lwip/pbuf.h"
 #include "lwip/tcpip.h"
+#include "lwip/netif.h"
+#include "lwip/ip4_addr.h"
 
 //#define ETH_RX_DESC_CNT         4
 //#define ETH_TX_DESC_CNT         4
@@ -65,7 +71,7 @@ extern "C" {
 
   void ETH_IRQHandler(void)
   {
-    //HAL_ETH_IRQHandler(&heth);
+	  HAL_ETH_IRQHandler(&ethernet.get_handle());
   }
 
   void HAL_ETH_RxCpltCallback(ETH_HandleTypeDef *h)
@@ -78,10 +84,12 @@ extern "C" {
 
 static err_t low_level_output(
     struct netif *netif,
-    struct pbuf *p);
+    struct pbuf *p)
+{
+}
 
 
-err_t ethernetif_init(struct netif *netif, uint8_t * macaddr)
+err_t ethernetif_init(struct netif *netif)
 {
     netif->name[0] = 'e';
     netif->name[1] = 'n';
@@ -91,12 +99,12 @@ err_t ethernetif_init(struct netif *netif, uint8_t * macaddr)
 
     netif->hwaddr_len = ETH_HWADDR_LEN;
 
-    netif->hwaddr[0] = macaddr[0];
-    netif->hwaddr[1] = macaddr[1];
-    netif->hwaddr[2] = macaddr[2];
-    netif->hwaddr[3] = macaddr[3];
-    netif->hwaddr[4] = macaddr[4];
-    netif->hwaddr[5] = macaddr[5];
+    netif->hwaddr[0] = ethernet.get_macaddr()[0];
+    netif->hwaddr[1] = ethernet.get_macaddr()[1];
+    netif->hwaddr[2] = ethernet.get_macaddr()[2];
+    netif->hwaddr[3] = ethernet.get_macaddr()[3];
+    netif->hwaddr[4] = ethernet.get_macaddr()[4];
+    netif->hwaddr[5] = ethernet.get_macaddr()[5];
 
     netif->mtu = 1500;
 
@@ -105,6 +113,43 @@ err_t ethernetif_init(struct netif *netif, uint8_t * macaddr)
 					NETIF_FLAG_ETHERNET;
 
     return ERR_OK;
+}
+
+static HAL_StatusTypeDef ethernet_configure_mac(
+    EthernetLinkState state)
+{
+    ETH_MACConfigTypeDef config = {};
+
+    if (HAL_ETH_GetMACConfig(&ethernet.get_handle(), &config) != HAL_OK)
+        return HAL_ERROR;
+
+    switch (state)
+    {
+        case EthernetLinkState::UP_100_FULL:
+            config.Speed = ETH_SPEED_100M;
+            config.DuplexMode = ETH_FULLDUPLEX_MODE;
+            break;
+
+        case EthernetLinkState::UP_100_HALF:
+            config.Speed = ETH_SPEED_100M;
+            config.DuplexMode = ETH_HALFDUPLEX_MODE;
+            break;
+
+        case EthernetLinkState::UP_10_FULL:
+            config.Speed = ETH_SPEED_10M;
+            config.DuplexMode = ETH_FULLDUPLEX_MODE;
+            break;
+
+        case EthernetLinkState::UP_10_HALF:
+            config.Speed = ETH_SPEED_10M;
+            config.DuplexMode = ETH_HALFDUPLEX_MODE;
+            break;
+
+        default:
+            return HAL_ERROR;
+    }
+
+    return HAL_ETH_SetMACConfig(&ethernet.get_handle(), &config);
 }
 
 void eth_clock_config(ETH_TypeDef * eth)
@@ -118,9 +163,11 @@ void eth_clock_config(ETH_TypeDef * eth)
 		HAL_SYSCFG_ETHInterfaceSelect(SYSCFG_ETH_RMII);	}
 }
 
-HAL_StatusTypeDef ARTOS::Ethernet::open(uint8_t *mac_addr)
+HAL_StatusTypeDef ARTOS::Ethernet::open(uint8_t *_mac_addr)
 {
 	HAL_StatusTypeDef ret;
+
+	memcpy(mac_addr, _mac_addr, 6);
 
 	eth_clock_config(peripheral);
 
@@ -150,20 +197,13 @@ HAL_StatusTypeDef ARTOS::Ethernet::open(uint8_t *mac_addr)
 	TxConfig.ChecksumCtrl = ETH_CHECKSUM_IPHDR_PAYLOAD_INSERT_PHDR_CALC;
 	TxConfig.CRCPadCtrl = ETH_CRC_PAD_INSERT;
 
-	/* Nota: NON serve più assegnare manualmente i descrittori qui.
-	 HAL_ETH_Start_IT() invocherà automaticamente HAL_ETH_RxAllocateCallback()
-	 per riempire tutti i descrittori RX prima di avviare il DMA. */
-	if ((ret=HAL_ETH_Start_IT(&ethernet_port)) != HAL_OK) {
-		return ret;
-	}
-
     if (ethernet_phy_init() != 0)
     	return HAL_ERROR;
 
     if (ethernet_phy_autonego() != 0)
     	return HAL_ERROR;
 
-    int32_t link_state = ethernet_check_link();
+    //int32_t link_state = ethernet_check_link();
 
     ETH_MACConfigTypeDef mac_config;
 
@@ -172,15 +212,103 @@ HAL_StatusTypeDef ARTOS::Ethernet::open(uint8_t *mac_addr)
     mac_config.DuplexMode = ETH_FULLDUPLEX_MODE;
     HAL_ETH_SetMACConfig(&ethernet_port, &mac_config);
 
-    ethernet_mpu_config();
-
-    ethernetif_init(&netif, mac_addr);
+    //ethernetif_init(&netif, mac_addr);
 
 	return HAL_OK;
 }
 
+void ARTOS::Ethernet::start()
+{
+	HAL_StatusTypeDef ret = HAL_ETH_Start_IT(&ethernet_port);
+	UNUSED(ret);
 
+}
+
+void ARTOS::Ethernet::stop()
+{
+	HAL_StatusTypeDef ret = HAL_ETH_Stop_IT(&ethernet_port);
+	UNUSED(ret);
+}
+
+
+
+#include "task.h"
+#include <stdio.h>
+
+u32_t sys_now(void)
+{
+  return ARTOS::GetTicks();
+}
+
+
+class EthLinkTask : public ARTOS::Task {
+	bool ethernet_started;
+	EthernetLinkState current_link;
+public:
+	EthLinkTask() : ARTOS::Task(), ethernet_started(false), current_link(EthernetLinkState::DOWN) { };
+	void run() override {
+		while (true) {
+			EthernetLinkState new_link = ethernet_check_link();
+			if (new_link == current_link) continue;
+
+			if (ethernet_started) {
+				printf("Ethernet Link is Down\n");
+				ethernet.stop();
+				ethernet_started = false;
+			}
+
+			if (new_link != EthernetLinkState::DOWN)
+			{
+				if (ethernet_configure_mac(new_link) != HAL_OK)
+					return;
+
+				printf("Ethernet Link is Up\n");
+				ethernet.start();
+
+				ethernet_started = true;
+			}
+
+			current_link = new_link;
+		}
+	};
+};
+
+void ARTOS::network_init()
+{
+    ip4_addr_t ipaddr;
+    ip4_addr_t netmask;
+    ip4_addr_t gateway;
+    uint8_t mac[] = { 0x01,0x02,0x03,0x04,0x05,0x06};
+
+    ethernet.open(mac);
+
+    IP4_ADDR(&ipaddr, 192,168,70,232);
+    IP4_ADDR(&netmask, 255,255,0,0);
+    IP4_ADDR(&gateway, 192,168,1,1);
+
+    /*
+     * Initialize TCP/IP stack.
+     */
+    tcpip_init(nullptr, nullptr);
+
+    /*
+     * Add Ethernet interface.
+     */
+    netif_add(
+        &ethernet.get_interface(),
+        &ipaddr,
+        &netmask,
+        &gateway,
+        nullptr,
+        ethernetif_init,
+        tcpip_input
+    );
+
+    netif_set_default(&ethernet.get_interface());
+    netif_set_up(&ethernet.get_interface());
+}
 
 
 ARTOS::Ethernet ethernet(ETH);
 
+#endif

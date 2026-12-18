@@ -21,11 +21,17 @@ namespace ARTOS {
 		ETH_TypeDef * peripheral;
 		ETH_HandleTypeDef ethernet_port;
 		struct netif netif;
+		uint8_t mac_addr[6];
 	public:
 		Ethernet(ETH_TypeDef * eth) : peripheral(eth) { ethernet_port.Instance = NULL; };
-		HAL_StatusTypeDef open(uint8_t *mac_addr);
-		ETH_HandleTypeDef & get_handle() { return ethernet_port; };
+		virtual HAL_StatusTypeDef open(uint8_t *_mac_addr);
+		virtual void start();
+		virtual void stop();
+		virtual ETH_HandleTypeDef & get_handle() { return ethernet_port; };
+		virtual struct netif & get_interface() { return netif; };
+		virtual uint8_t * get_macaddr() { return mac_addr; };
 	};
+	void network_init();
 };
 
 extern ARTOS::Ethernet ethernet;

@@ -12,6 +12,7 @@
 #include "clock.h"
 #include "uart.h"
 #include "wait_queue.h"
+#include "ethernet.h"
 #include "ethernet_dma.h"
 #include "artos_config.h"
 
@@ -60,6 +61,10 @@ void ARTOS::Init()
 #endif
 	setvbuf(stdout, NULL, _IONBF, 0);
 	ARTOS::Banner();
+#if defined(ARTOS_USE_ETHERNET)
+    ARTOS::network_init();
+#endif
+
 }
 
 

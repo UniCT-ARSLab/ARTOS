@@ -12,9 +12,18 @@
 
 #if defined(ARTOS_USE_ETHERNET)
 
+enum class EthernetLinkState
+{
+    DOWN,
+    UP_10_HALF,
+    UP_10_FULL,
+    UP_100_HALF,
+    UP_100_FULL
+};
+
 int ethernet_phy_init();
 int ethernet_phy_autonego();
-int ethernet_check_link();
+EthernetLinkState ethernet_check_link();
 
 #endif
 
