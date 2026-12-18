@@ -115,7 +115,7 @@ void ARTOS::gpio_config(t_gpio_spec gp)
 
 	GPIO_InitStruct.Pin = 1 << GPIO_GET_PIN(gp);
 	GPIO_InitStruct.Pull = GPIO_NOPULL;
-	GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_HIGH;
+	GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_VERY_HIGH;
 	HAL_GPIO_Init(gpio, &GPIO_InitStruct);
 
 	if (ty == GPIO_TYPE_IT_FALLING || ty == GPIO_TYPE_IT_RISING)

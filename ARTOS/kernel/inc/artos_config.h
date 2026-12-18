@@ -15,6 +15,11 @@
 
 #if defined(BOARD_NUCLEO_H723)
 #include "artos_config_nucleo_h723.h"
+
+#if defined(ARTOS_USE_ETHERNET)
+#define ARTOS_USE_LAN8742
+#endif
+
 #elif defined(BOARD_NUCLEO_H503)
 #include "artos_config_nucleo_h503.h"
 #elif defined(BOARD_NUCLEO_H563)

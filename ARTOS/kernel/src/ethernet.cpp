@@ -7,6 +7,8 @@
 
 #include <string.h>
 #include "ethernet.h"
+#include "ethernet_phy.h"
+#include "gpio.h"
 
 //#define ETH_RX_DESC_CNT         4
 //#define ETH_TX_DESC_CNT         4
@@ -64,10 +66,20 @@ extern "C" {
 
 } // extern "C"
 
+void eth_clock_config(ETH_TypeDef * eth)
+{
+	if (eth == ETH) {
+		__HAL_RCC_ETH1MAC_CLK_ENABLE();
+		__HAL_RCC_ETH1TX_CLK_ENABLE();
+		__HAL_RCC_ETH1RX_CLK_ENABLE();
+	}
+}
 
 HAL_StatusTypeDef ARTOS::Ethernet::open(uint8_t *mac_addr)
 {
 	HAL_StatusTypeDef ret;
+
+	eth_clock_config(peripheral);
 	heth.Instance = peripheral;
 	heth.Init.MACAddr = mac_addr;
 	heth.Init.MediaInterface = HAL_ETH_RMII_MODE;
@@ -90,5 +102,25 @@ HAL_StatusTypeDef ARTOS::Ethernet::open(uint8_t *mac_addr)
 	if ((ret=HAL_ETH_Start_IT(&heth)) != HAL_OK) {
 		return ret;
 	}
-	return HAL_OK;
+
+	ARTOS::gpio_config(ARTOS_RMII_REF_CLK);
+	ARTOS::gpio_config(ARTOS_RMII_MDIO);
+	ARTOS::gpio_config(ARTOS_RMII_MDC);
+	ARTOS::gpio_config(ARTOS_RMII_CRS_DV);
+	ARTOS::gpio_config(ARTOS_RMII_RXD0);
+	ARTOS::gpio_config(ARTOS_RMII_RXD1);
+	ARTOS::gpio_config(ARTOS_RMII_TX_EN);
+	ARTOS::gpio_config(ARTOS_RMII_TXD0);
+	ARTOS::gpio_config(ARTOS_RMII_TXD1);
+
+    if (ethernet_phy_init() != 0)
+    	return HAL_ERROR;
+
+    if (ethernet_phy_autonego() != 0)
+    	return HAL_ERROR;
+    else
+    	return HAL_OK;
 }
+
+ARTOS::Ethernet ethernet(ETH);
+

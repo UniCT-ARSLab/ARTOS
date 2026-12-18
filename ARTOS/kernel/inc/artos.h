@@ -20,5 +20,6 @@
 #include "spi.h"
 #include "timer.h"
 #include "drivers.h"
+#include "ethernet.h"
 
 #endif /* KERNEL_INC_ARTOS_H_ */

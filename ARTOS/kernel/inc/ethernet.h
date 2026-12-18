@@ -21,8 +21,11 @@ namespace ARTOS {
 	public:
 		Ethernet(ETH_TypeDef * eth) : peripheral(eth) { ethernet_port.Instance = NULL; };
 		HAL_StatusTypeDef open(uint8_t *mac_addr);
+		ETH_HandleTypeDef & get_handle() { return ethernet_port; };
 	};
 };
+
+extern ARTOS::Ethernet ethernet;
 
 #endif
 
