@@ -14,7 +14,7 @@
 
 int ethernet_phy_init();
 int ethernet_phy_autonego();
-
+int ethernet_check_link();
 
 #endif
 

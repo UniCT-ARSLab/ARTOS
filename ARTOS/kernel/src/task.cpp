@@ -12,6 +12,7 @@
 #include "clock.h"
 #include "uart.h"
 #include "wait_queue.h"
+#include "ethernet_dma.h"
 #include "artos_config.h"
 
 extern "C" void task_trampoline(void * p)
@@ -43,6 +44,9 @@ uint32_t ARTOS::GetTicks()
 void ARTOS::Init()
 {
 #if defined(STM32H7)
+#if defined(ARTOS_USE_ETHERNET)
+    ethernet_mpu_config();
+#endif
 	SCB_EnableICache();
 	SCB_EnableDCache();
 #endif

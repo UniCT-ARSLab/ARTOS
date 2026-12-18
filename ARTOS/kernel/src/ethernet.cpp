@@ -8,7 +8,12 @@
 #include <string.h>
 #include "ethernet.h"
 #include "ethernet_phy.h"
+#include "ethernet_dma.h"
 #include "gpio.h"
+
+#include "lwip/etharp.h"
+#include "lwip/pbuf.h"
+#include "lwip/tcpip.h"
 
 //#define ETH_RX_DESC_CNT         4
 //#define ETH_TX_DESC_CNT         4
@@ -16,12 +21,16 @@
 
 /* Position buffer in SRAM D2 (0x30000000) */
 #if defined ( __GNUC__ )
-  ETH_DMADescTypeDef DMARxDscrTab[ETH_RX_DESC_CNT] __attribute__((section(".RxDecripSection")));
-  ETH_DMADescTypeDef DMATxDscrTab[ETH_TX_DESC_CNT] __attribute__((section(".TxDecripSection")));
-  uint8_t Rx_Buff[ETH_RX_DESC_CNT][ETH_MAX_PACKET_SIZE] __attribute__((section(".RxArraySection")));
+ETH_DMADescTypeDef DMARxDscrTab[ETH_RX_DESC_CNT]
+    __attribute__((section(".RxDecripSection"), aligned(32)));
+
+ETH_DMADescTypeDef DMATxDscrTab[ETH_TX_DESC_CNT]
+    __attribute__((section(".TxDecripSection"), aligned(32)));
+
+uint8_t Rx_Buff[ETH_RX_DESC_CNT][ETH_MAX_PACKET_SIZE]
+    __attribute__((section(".RxArraySection"), aligned(32)));
 #endif
 
-ETH_HandleTypeDef heth;
 ETH_TxPacketConfig TxConfig;
 
 /* Indice circolare per gestire l'allocazione dei buffer RX */
@@ -56,7 +65,7 @@ extern "C" {
 
   void ETH_IRQHandler(void)
   {
-    HAL_ETH_IRQHandler(&heth);
+    //HAL_ETH_IRQHandler(&heth);
   }
 
   void HAL_ETH_RxCpltCallback(ETH_HandleTypeDef *h)
@@ -66,13 +75,47 @@ extern "C" {
 
 } // extern "C"
 
+
+static err_t low_level_output(
+    struct netif *netif,
+    struct pbuf *p);
+
+
+err_t ethernetif_init(struct netif *netif, uint8_t * macaddr)
+{
+    netif->name[0] = 'e';
+    netif->name[1] = 'n';
+
+    netif->output = etharp_output;
+    netif->linkoutput = low_level_output;
+
+    netif->hwaddr_len = ETH_HWADDR_LEN;
+
+    netif->hwaddr[0] = macaddr[0];
+    netif->hwaddr[1] = macaddr[1];
+    netif->hwaddr[2] = macaddr[2];
+    netif->hwaddr[3] = macaddr[3];
+    netif->hwaddr[4] = macaddr[4];
+    netif->hwaddr[5] = macaddr[5];
+
+    netif->mtu = 1500;
+
+    netif->flags =	NETIF_FLAG_BROADCAST |
+    				NETIF_FLAG_ETHARP |
+					NETIF_FLAG_ETHERNET;
+
+    return ERR_OK;
+}
+
 void eth_clock_config(ETH_TypeDef * eth)
 {
 	if (eth == ETH) {
 		__HAL_RCC_ETH1MAC_CLK_ENABLE();
 		__HAL_RCC_ETH1TX_CLK_ENABLE();
 		__HAL_RCC_ETH1RX_CLK_ENABLE();
-	}
+		__HAL_RCC_SYSCFG_CLK_ENABLE();
+
+		HAL_SYSCFG_ETHInterfaceSelect(SYSCFG_ETH_RMII);	}
 }
 
 HAL_StatusTypeDef ARTOS::Ethernet::open(uint8_t *mac_addr)
@@ -80,28 +123,6 @@ HAL_StatusTypeDef ARTOS::Ethernet::open(uint8_t *mac_addr)
 	HAL_StatusTypeDef ret;
 
 	eth_clock_config(peripheral);
-	heth.Instance = peripheral;
-	heth.Init.MACAddr = mac_addr;
-	heth.Init.MediaInterface = HAL_ETH_RMII_MODE;
-	heth.Init.TxDesc = DMATxDscrTab;
-	heth.Init.RxDesc = DMARxDscrTab;
-	heth.Init.RxBuffLen = ETH_MAX_PACKET_SIZE;
-
-	if ( (ret=HAL_ETH_Init(&heth)) != HAL_OK) {
-		return ret;
-	}
-
-	memset(&TxConfig, 0, sizeof(ETH_TxPacketConfig));
-	TxConfig.Attributes = ETH_TX_PACKETS_FEATURES_CSUM | ETH_TX_PACKETS_FEATURES_CRCPAD;
-	TxConfig.ChecksumCtrl = ETH_CHECKSUM_IPHDR_PAYLOAD_INSERT_PHDR_CALC;
-	TxConfig.CRCPadCtrl = ETH_CRC_PAD_INSERT;
-
-	/* Nota: NON serve più assegnare manualmente i descrittori qui.
-	 HAL_ETH_Start_IT() invocherà automaticamente HAL_ETH_RxAllocateCallback()
-	 per riempire tutti i descrittori RX prima di avviare il DMA. */
-	if ((ret=HAL_ETH_Start_IT(&heth)) != HAL_OK) {
-		return ret;
-	}
 
 	ARTOS::gpio_config(ARTOS_RMII_REF_CLK);
 	ARTOS::gpio_config(ARTOS_RMII_MDIO);
@@ -113,14 +134,53 @@ HAL_StatusTypeDef ARTOS::Ethernet::open(uint8_t *mac_addr)
 	ARTOS::gpio_config(ARTOS_RMII_TXD0);
 	ARTOS::gpio_config(ARTOS_RMII_TXD1);
 
+	ethernet_port.Instance = peripheral;
+	ethernet_port.Init.MACAddr = mac_addr;
+	ethernet_port.Init.MediaInterface = HAL_ETH_RMII_MODE;
+	ethernet_port.Init.TxDesc = DMATxDscrTab;
+	ethernet_port.Init.RxDesc = DMARxDscrTab;
+	ethernet_port.Init.RxBuffLen = ETH_MAX_PACKET_SIZE;
+
+	if ( (ret=HAL_ETH_Init(&ethernet_port)) != HAL_OK) {
+		return ret;
+	}
+
+	memset(&TxConfig, 0, sizeof(ETH_TxPacketConfig));
+	TxConfig.Attributes = ETH_TX_PACKETS_FEATURES_CSUM | ETH_TX_PACKETS_FEATURES_CRCPAD;
+	TxConfig.ChecksumCtrl = ETH_CHECKSUM_IPHDR_PAYLOAD_INSERT_PHDR_CALC;
+	TxConfig.CRCPadCtrl = ETH_CRC_PAD_INSERT;
+
+	/* Nota: NON serve più assegnare manualmente i descrittori qui.
+	 HAL_ETH_Start_IT() invocherà automaticamente HAL_ETH_RxAllocateCallback()
+	 per riempire tutti i descrittori RX prima di avviare il DMA. */
+	if ((ret=HAL_ETH_Start_IT(&ethernet_port)) != HAL_OK) {
+		return ret;
+	}
+
     if (ethernet_phy_init() != 0)
     	return HAL_ERROR;
 
     if (ethernet_phy_autonego() != 0)
     	return HAL_ERROR;
-    else
-    	return HAL_OK;
+
+    int32_t link_state = ethernet_check_link();
+
+    ETH_MACConfigTypeDef mac_config;
+
+    HAL_ETH_GetMACConfig(&ethernet_port, &mac_config);
+    mac_config.Speed = ETH_SPEED_100M;
+    mac_config.DuplexMode = ETH_FULLDUPLEX_MODE;
+    HAL_ETH_SetMACConfig(&ethernet_port, &mac_config);
+
+    ethernet_mpu_config();
+
+    ethernetif_init(&netif, mac_addr);
+
+	return HAL_OK;
 }
+
+
+
 
 ARTOS::Ethernet ethernet(ETH);
 

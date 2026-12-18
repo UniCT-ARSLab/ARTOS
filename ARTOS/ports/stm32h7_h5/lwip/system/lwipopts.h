@@ -50,7 +50,6 @@
 
 /* MEM_SIZE: the size of the heap memory. If the application will send
 a lot of data that needs to be copied, this should be set high. */
-#define MEM_SIZE                (14*1024)
 
 /* Relocate the LwIP RAM heap pointer */
 #define LWIP_RAM_HEAP_POINTER    (0x30004000)
@@ -78,8 +77,29 @@ a lot of data that needs to be copied, this should be set high. */
 #define LWIP_SUPPORT_CUSTOM_PBUF      1
 
 /* ---------- IPv4 options ---------- */
-#define LWIP_IPV4                1
-#define LWIP_RAW				 1
+#define LWIP_IPV4               1
+#define LWIP_ARP                1
+#define LWIP_ICMP               1
+
+#define LWIP_TCP                1
+#define LWIP_UDP                1
+
+#define LWIP_DHCP               0
+
+#define LWIP_NETCONN            1
+#define LWIP_SOCKET             1
+
+#define MEM_ALIGNMENT           4
+
+#define MEM_SIZE                (16 * 1024)
+
+#define PBUF_POOL_SIZE          16
+#define PBUF_POOL_BUFSIZE       1536
+
+#define LWIP_NETIF_LINK_CALLBACK 1
+#define LWIP_NETIF_STATUS_CALLBACK 1
+
+#define SYS_LIGHTWEIGHT_PROT    1
 
 /* ---------- TCP options ---------- */
 #define LWIP_TCP                1

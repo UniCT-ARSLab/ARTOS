@@ -89,6 +89,34 @@ int ethernet_phy_autonego()
 		return 0;
 }
 
+int ethernet_check_link(void)
+{
+    int32_t state = LAN8742_GetLinkState(&LAN8742);
+
+    switch (state)
+    {
+        case LAN8742_STATUS_LINK_DOWN:
+            return 0;
+
+        case LAN8742_STATUS_AUTONEGO_NOTDONE:
+            return 0;
+
+        case LAN8742_STATUS_100MBITS_FULLDUPLEX:
+            return 1;
+
+        case LAN8742_STATUS_100MBITS_HALFDUPLEX:
+            return 1;
+
+        case LAN8742_STATUS_10MBITS_FULLDUPLEX:
+            return 1;
+
+        case LAN8742_STATUS_10MBITS_HALFDUPLEX:
+            return 1;
+
+        default:
+            return -1;
+    }
+}
 
 #endif
 
