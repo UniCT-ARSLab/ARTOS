@@ -184,7 +184,7 @@ err_t sys_mbox_trypost_fromisr(sys_mbox_t *mbox, void *msg)
 u32_t sys_arch_mbox_fetch(sys_mbox_t *mbox, void **msg, u32_t timeout)
 {
   //osStatus_t status;
-  uint32_t starttime = ARTOS::GetTicks();
+  uint32_t starttime = C_GetTicks();
   bool status;
 
   if(timeout != 0)
@@ -194,7 +194,7 @@ u32_t sys_arch_mbox_fetch(sys_mbox_t *mbox, void **msg, u32_t timeout)
 	status = (*mbox)->timed_put(msg, timeout);
 	if (status)
     {
-      return (ARTOS::GetTicks() - starttime);
+      return (C_GetTicks() - starttime);
     }
     else
     {
@@ -205,7 +205,7 @@ u32_t sys_arch_mbox_fetch(sys_mbox_t *mbox, void **msg, u32_t timeout)
   {
 //    osMessageQueueGet(*mbox, msg, 0, osWaitForever );
 	(*mbox)->put(msg);
-    return (ARTOS::GetTicks() - starttime);
+    return (C_GetTicks() - starttime);
   }
 }
 

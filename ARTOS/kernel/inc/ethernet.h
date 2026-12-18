@@ -15,6 +15,8 @@
 #include "stm32h7xx_hal.h"
 #include "lwip/netif.h"
 
+#include "task.h"
+#include "ethernet_phy.h"
 
 namespace ARTOS {
 	class Ethernet {
@@ -34,7 +36,18 @@ namespace ARTOS {
 	void network_init();
 };
 
+
+
+class EthLinkTask : public ARTOS::Task {
+	bool ethernet_started;
+	EthernetLinkState current_link;
+public:
+	EthLinkTask() : ARTOS::Task(8192), ethernet_started(false), current_link(EthernetLinkState::DOWN) { };
+	void run() override;
+};
+
 extern ARTOS::Ethernet ethernet;
+extern EthLinkTask eth_link_task;
 
 #endif
 

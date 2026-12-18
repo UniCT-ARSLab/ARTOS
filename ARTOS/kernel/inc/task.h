@@ -28,4 +28,6 @@ namespace ARTOS {
 	void Run();
 };
 
+extern "C" uint32_t C_GetTicks();
+
 #endif /* TASK_H_ */

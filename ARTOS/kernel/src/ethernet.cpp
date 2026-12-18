@@ -232,46 +232,15 @@ void ARTOS::Ethernet::stop()
 
 
 
-#include "task.h"
 #include <stdio.h>
 
 u32_t sys_now(void)
 {
-  return ARTOS::GetTicks();
+  return C_GetTicks();
 }
 
 
-class EthLinkTask : public ARTOS::Task {
-	bool ethernet_started;
-	EthernetLinkState current_link;
-public:
-	EthLinkTask() : ARTOS::Task(), ethernet_started(false), current_link(EthernetLinkState::DOWN) { };
-	void run() override {
-		while (true) {
-			EthernetLinkState new_link = ethernet_check_link();
-			if (new_link == current_link) continue;
 
-			if (ethernet_started) {
-				printf("Ethernet Link is Down\n");
-				ethernet.stop();
-				ethernet_started = false;
-			}
-
-			if (new_link != EthernetLinkState::DOWN)
-			{
-				if (ethernet_configure_mac(new_link) != HAL_OK)
-					return;
-
-				printf("Ethernet Link is Up\n");
-				ethernet.start();
-
-				ethernet_started = true;
-			}
-
-			current_link = new_link;
-		}
-	};
-};
 
 void ARTOS::network_init()
 {
@@ -310,5 +279,36 @@ void ARTOS::network_init()
 
 
 ARTOS::Ethernet ethernet(ETH);
+
+void EthLinkTask::run()
+{
+	ARTOS::network_init();
+	while (true) {
+		EthernetLinkState new_link = ethernet_check_link();
+		if (new_link == current_link) continue;
+
+		if (ethernet_started) {
+			printf("Ethernet Link is Down\n");
+			ethernet.stop();
+			ethernet_started = false;
+		}
+
+		if (new_link != EthernetLinkState::DOWN)
+		{
+			if (ethernet_configure_mac(new_link) != HAL_OK)
+				return;
+
+			printf("Ethernet Link is Up\n");
+			ethernet.start();
+
+			ethernet_started = true;
+		}
+
+		current_link = new_link;
+	}
+};
+
+
+EthLinkTask eth_link_task;
 
 #endif

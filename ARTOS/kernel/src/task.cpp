@@ -42,6 +42,11 @@ uint32_t ARTOS::GetTicks()
 	return Scheduler_GetTick();
 }
 
+extern "C" uint32_t C_GetTicks()
+{
+	return Scheduler_GetTick();
+}
+
 void ARTOS::Init()
 {
 #if defined(STM32H7)
@@ -61,10 +66,9 @@ void ARTOS::Init()
 #endif
 	setvbuf(stdout, NULL, _IONBF, 0);
 	ARTOS::Banner();
-#if defined(ARTOS_USE_ETHERNET)
-    ARTOS::network_init();
+#ifdef ARTOS_USE_ETHERNET
+	eth_link_task.add();
 #endif
-
 }
 
 
