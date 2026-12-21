@@ -79,7 +79,7 @@ void ARTOS::Run()
 
 void ARTOS::Banner()
 {
-	printf("\n");
+	printf("\n\n\n");
 	printf(
 	"    ___    ____  __________  _____\n"
 	"   /   |  / __ \\/_  __/ __ \\/ ___/\n"

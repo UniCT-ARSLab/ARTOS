@@ -42,13 +42,19 @@ class EthLinkTask : public ARTOS::Task {
 	bool ethernet_started;
 	EthernetLinkState current_link;
 public:
-	EthLinkTask() : ARTOS::Task(8192), ethernet_started(false), current_link(EthernetLinkState::DOWN) { };
+	EthLinkTask() : ARTOS::Task(2048), ethernet_started(false), current_link(EthernetLinkState::DOWN) { };
+	void run() override;
+};
+
+class EthRxTask : public ARTOS::Task {
+public:
+	EthRxTask() : ARTOS::Task(2048) { };
 	void run() override;
 };
 
 extern ARTOS::Ethernet ethernet;
 extern EthLinkTask eth_link_task;
-
+extern EthRxTask eth_rx_task;
 #endif
 
 
