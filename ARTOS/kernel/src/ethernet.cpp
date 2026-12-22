@@ -21,6 +21,7 @@
 #include "lwip/tcpip.h"
 #include "lwip/netif.h"
 #include "lwip/ip4_addr.h"
+#include "lwip/netifapi.h"
 
 //#define ETH_RX_DESC_CNT         4
 //#define ETH_TX_DESC_CNT         4
@@ -361,10 +362,28 @@ void ARTOS::network_init()
     ip4_addr_t ipaddr;
     ip4_addr_t netmask;
     ip4_addr_t gateway;
-    uint8_t mac[] = { 0x01,0x02,0x03,0x04,0x05,0x06 };
+    uint8_t mac[6];
 
     printf(ARTOS_NETWORK_NAME "Initializing Ethernet \n");
 
+    uint32_t uid0 = HAL_GetUIDw0();
+    uint32_t uid1 = HAL_GetUIDw1();
+    uint32_t uid2 = HAL_GetUIDw2();
+
+    /* Generation of MAC address from device uuid */
+    uint32_t hash1 = uid0 ^ uid2;
+    uint32_t hash2 = uid1 ^ (uid2 >> 8);
+
+    /* Force Unicast (bit 0 = 0) and Locally Administered (bit 1 = 1) */
+    mac[0] = ((uint8_t)(hash1 & 0xFF) | 0x02) & 0xFE;
+    mac[1] = (uint8_t)((hash1 >> 8) & 0xFF);
+    mac[2] = (uint8_t)((hash1 >> 16) & 0xFF);
+    mac[3] = (uint8_t)(hash2 & 0xFF);
+    mac[4] = (uint8_t)((hash2 >> 8) & 0xFF);
+    mac[5] = (uint8_t)((hash2 >> 16) & 0xFF);
+
+    printf(ARTOS_NETWORK_NAME "Mac Address %02x:%02x:%02x:%02x:%02x\n",
+    						mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
     ethernet.open(mac);
 
     IP4_ADDR(&ipaddr, board_ip_address[0], board_ip_address[1], board_ip_address[2], board_ip_address[3]);
@@ -401,12 +420,31 @@ ARTOS::Ethernet ethernet(ETH);
 
 void EthLinkTask::run()
 {
+#if defined(ARTOS_DHCP)
+	bool ip_assigned = false;
+#endif
+	struct netif * interf = &ethernet.get_interface();
 	printf(ETHLINKTASK_NAME "Started\n");
 	ARTOS::network_init();
 	eth_rx_task.add();
 	while (true) {
 		ARTOS::Delay(500);
 		EthernetLinkState new_link = ethernet_check_link();
+
+#if defined(ARTOS_DHCP)
+		if (ethernet_started && !ip_assigned) {
+			if (dhcp_supplied_address(interf)) {
+				printf(ETHLINKTASK_NAME "IP Address %s\n",
+						ip4addr_ntoa(netif_ip4_addr(interf)) );
+				printf(ETHLINKTASK_NAME "Netmask %s\n",
+						ip4addr_ntoa(netif_ip4_netmask(interf)) );
+				printf(ETHLINKTASK_NAME "Gateway %s\n",
+						ip4addr_ntoa(netif_ip4_gw(interf)) );
+				ip_assigned = true;
+			}
+		}
+#endif
+
 		if (new_link == current_link) continue;
 
 		if (ethernet_started) {
@@ -422,8 +460,14 @@ void EthLinkTask::run()
 
 			printf(ETHLINKTASK_NAME "Ethernet Link is Up\n");
 			ethernet.start();
-
 			ethernet_started = true;
+#if defined(ARTOS_DHCP)
+			err_t err = netifapi_dhcp_start(interf);
+			if (err != ERR_OK) {
+			    printf("DHCP start failed: %d\n", err);
+			}
+			netifapi_netif_set_link_up(interf);
+#endif
 		}
 
 		current_link = new_link;

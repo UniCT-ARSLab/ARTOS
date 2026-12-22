@@ -40,7 +40,7 @@
 //#define ETHARP_DEBUG                LWIP_DBG_ON
 //#define ETH_DEBUG                   LWIP_DBG_ON
 //#define ICMP_DEBUG					LWIP_DBG_ON
-
+//#define DHCP_DEBUG						LWIP_DBG_ON
 /**
  * NO_SYS==1: Provides VERY minimal functionality. Otherwise,
  * use lwIP facilities.
@@ -89,7 +89,7 @@ a lot of data that needs to be copied, this should be set high. */
 #define LWIP_TCP                1
 #define LWIP_UDP                1
 
-#define LWIP_DHCP               0
+#define LWIP_DHCP               1
 
 #define LWIP_NETCONN            1
 #define LWIP_SOCKET             1
