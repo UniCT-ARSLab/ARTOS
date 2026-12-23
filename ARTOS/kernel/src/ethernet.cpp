@@ -22,11 +22,12 @@
 #include "lwip/netif.h"
 #include "lwip/ip4_addr.h"
 #include "lwip/netifapi.h"
+#include "lwip/stats.h"
 
 //#define ETH_RX_DESC_CNT         4
 //#define ETH_TX_DESC_CNT         4
 //#define ETH_MAX_PACKET_SIZE     1528
-#define ETH_RX_BUFFER_COUNT           4U
+#define ETH_RX_BUFFER_COUNT           8U
 #define ETH_RX_BUFFER_SIZE            1536U
 
 #define ETHIF_TX_TIMEOUT                       (2000U)
@@ -41,7 +42,7 @@ ETH_DMADescTypeDef DMATxDscrTab[ETH_TX_DESC_CNT] __attribute__((section(".TxDecr
 static uint8_t Tx_Buff[ETH_TX_BUFFER_SIZE] __attribute__((section(".TxArraySection"), aligned(32)));
 
 // OK
-uint8_t Rx_Buff[ETH_RX_DESC_CNT][ETH_MAX_PACKET_SIZE] __attribute__((section(".RxArraySection"), aligned(32)));
+uint8_t Rx_Buff[ETH_RX_DESC_CNT][ETH_RX_BUFFER_SIZE] __attribute__((section(".RxArraySection"), aligned(32)));
 
 //__attribute__((section(".Rx_PoolSection"), aligned(32))) extern u8_t memp_memory_RX_POOL_base[];
 #endif
@@ -81,6 +82,12 @@ static void ethernet_rx_frames_init()
     }
 }
 
+volatile uint32_t dma_error_count = 0;
+volatile uint32_t rx_buffers_found = 0;
+volatile uint32_t rx_buffers_unavail = 0;
+volatile uint32_t rx_irq_time;
+volatile uint32_t rx_task_delay;
+
 extern "C" {
 
 
@@ -95,9 +102,11 @@ extern "C" {
 		  {
 			  rx_buffer_used[i] = true;
 			  *buff = Rx_Buff[i];
+			  ++rx_buffers_found;
 			  return;
 		  }
 		}
+		++rx_buffers_unavail;
 	}
 
   void HAL_ETH_RxLinkCallback(void **pStart, void **pEnd, uint8_t *buff, uint16_t Length)
@@ -112,10 +121,9 @@ extern "C" {
 	     }
   }
 
-  /* Chiamata dall'HAL per liberare i buffer TX una volta trasmessi */
   void HAL_ETH_TxFreeCallback(uint32_t *buff)
   {
-	pbuf_free((struct pbuf *)buff);
+	//pbuf_free((struct pbuf *)buff);
   }
 
   void ETH_IRQHandler(void)
@@ -125,6 +133,7 @@ extern "C" {
 
   void HAL_ETH_RxCpltCallback(ETH_HandleTypeDef *h)
   {
+	    rx_irq_time = HAL_GetTick();
 	  // called when a new frame arrives
 	  // it should unlock the reception semaphore
 	  rx_semaphore.up();
@@ -144,6 +153,17 @@ extern "C" {
       eth_error = h->ErrorCode;
       eth_dma_error = h->DMAErrorCode;
       eth_dma_status = h->Instance->DMACSR;
+      if((HAL_ETH_GetDMAError(h) & ETH_DMACSR_RBU) == ETH_DMACSR_RBU)
+      {
+    	  rx_semaphore.up();
+      }
+      else
+    	  dma_error_count++;
+
+//      if((HAL_ETH_GetDMAError(heth) & ETH_DMACSR_TBU) == ETH_DMACSR_TBU)
+//      {
+//        osSemaphoreRelease(TxPktSemaphore);
+//      }
   }
 } // extern "C"
 
@@ -152,7 +172,7 @@ static err_t low_level_output(
     struct netif *netif,
     struct pbuf *p)
 {
-	  ETH_HandleTypeDef * EthHandle = &ethernet.get_handle();
+	ETH_HandleTypeDef * EthHandle = &ethernet.get_handle();
 
     if (p == nullptr)
         return ERR_ARG;
@@ -286,7 +306,7 @@ HAL_StatusTypeDef ARTOS::Ethernet::open(uint8_t *_mac_addr)
 	ethernet_port.Init.MediaInterface = HAL_ETH_RMII_MODE;
 	ethernet_port.Init.TxDesc = DMATxDscrTab;
 	ethernet_port.Init.RxDesc = DMARxDscrTab;
-	ethernet_port.Init.RxBuffLen = ETH_MAX_PACKET_SIZE;
+	ethernet_port.Init.RxBuffLen = ETH_RX_BUFFER_SIZE;
 
 	if ( (ret=HAL_ETH_Init(&ethernet_port)) != HAL_OK) {
 		return ret;
@@ -431,6 +451,12 @@ void EthLinkTask::run()
 		ARTOS::Delay(500);
 		EthernetLinkState new_link = ethernet_check_link();
 
+#ifdef ETHLINKTASK_DEBUG
+		printf(ETHLINKTASK_NAME " DMA Errors %ld, rx_buffers_found %ld, rx_buffers_unavail %ld\n",
+				dma_error_count, rx_buffers_found, rx_buffers_unavail);//, lwip_stats.memp[MEMP_PBUF_POOL].used);
+		stats_display();
+#endif
+
 #if defined(ARTOS_DHCP)
 		if (ethernet_started && !ip_assigned) {
 			if (dhcp_supplied_address(interf)) {
@@ -449,8 +475,10 @@ void EthLinkTask::run()
 
 		if (ethernet_started) {
 			printf(ETHLINKTASK_NAME "Ethernet Link is Down\n");
+			netifapi_netif_set_link_down(interf);
 			ethernet.stop();
 			ethernet_started = false;
+			ip_assigned = false;
 		}
 
 		if (new_link != EthernetLinkState::DOWN)
@@ -483,31 +511,35 @@ void EthRxTask::run()
 	printf(ETHRXTASK_NAME "Started\n");
 	while (true) {
 		rx_semaphore.down();
-		EthernetRxFrame *frame = nullptr;
-		HAL_StatusTypeDef status = HAL_ETH_ReadData(&ethernet.get_handle(), (void **)&frame);
-	    if (status != HAL_OK || frame == nullptr) {
-	        continue;
-	    }
+		rx_task_delay = HAL_GetTick() - rx_irq_time;
+		//printf("Task delay %ld\n", rx_task_delay);
+		while (true) {
+			EthernetRxFrame *frame = nullptr;
+			HAL_StatusTypeDef status = HAL_ETH_ReadData(&ethernet.get_handle(), (void **)&frame);
+			if (status != HAL_OK || frame == nullptr) {
+				break;
+			}
 
-		struct netif * netif = &ethernet.get_interface();
-	    // Allocate a lwIP pbuf.
-	    struct pbuf *p = pbuf_alloc(PBUF_RAW, frame->length, PBUF_POOL);
+			struct netif * netif = &ethernet.get_interface();
+			// Allocate a lwIP pbuf.
+			struct pbuf *p = pbuf_alloc(PBUF_RAW, frame->length, PBUF_POOL);
 
-	    if (p != nullptr) {
-	        // Copy Ethernet frame into pbuf.
-	        if (pbuf_take(p,frame->data,frame->length) == ERR_OK) {
-	            // Pass packet to lwIP.
-	            if (netif->input(p, netif) != ERR_OK) {
-	                pbuf_free(p);
-	            }
-	        }
-	        else {
-	            pbuf_free(p);
-	        }
-	    }
+			if (p != nullptr) {
+				// Copy Ethernet frame into pbuf.
+				if (pbuf_take(p,frame->data,frame->length) == ERR_OK) {
+					// Pass packet to lwIP.
+					if (netif->input(p, netif) != ERR_OK) {
+						pbuf_free(p);
+					}
+				}
+				else {
+					pbuf_free(p);
+				}
+			}
 
-	    // Release original DMA buffer.
-	    ethernet_rx_buffer_free(frame->data);
+			// Release original DMA buffer.
+			ethernet_rx_buffer_free(frame->data);
+		}
 	}
 }
 
