@@ -140,7 +140,7 @@ err_t sys_mbox_trypost(sys_mbox_t *mbox, void *msg)
 {
   err_t result;
   //if(osMessageQueuePut(*mbox, &msg, 0, 0) == osOK)
-  if ( (*mbox)->put(&msg, true))
+  if ( (*mbox)->put(&msg, false))
   {
     result = ERR_OK;
   }
@@ -204,7 +204,7 @@ u32_t sys_arch_mbox_fetch(sys_mbox_t *mbox, void **msg, u32_t timeout)
   else
   {
 //    osMessageQueueGet(*mbox, msg, 0, osWaitForever );
-	(*mbox)->put(msg);
+	(*mbox)->get(msg);
     return (C_GetTicks() - starttime);
   }
 }

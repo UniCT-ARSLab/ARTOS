@@ -61,10 +61,15 @@ void remove_from_wait_queue(t_wait_queue * q, int tid)
 				q->head = q_el->next;
 			}
 			else {
-				prev_q_el = q_el->next;
+				prev_q_el->next = q_el->next;
 			}
 			if (q->head == NULL) {
 				q->tail = NULL;
+			}
+			else {
+				if (q->tail == q_el) {
+					q->tail = prev_q_el;
+				}
 			}
 			release_to_pool(q_el);
 			break;

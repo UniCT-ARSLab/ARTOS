@@ -42,7 +42,7 @@ ETH_DMADescTypeDef DMATxDscrTab[ETH_TX_DESC_CNT] __attribute__((section(".TxDecr
 static uint8_t Tx_Buff[ETH_TX_BUFFER_SIZE] __attribute__((section(".TxArraySection"), aligned(32)));
 
 // OK
-uint8_t Rx_Buff[ETH_RX_DESC_CNT][ETH_RX_BUFFER_SIZE] __attribute__((section(".RxArraySection"), aligned(32)));
+uint8_t Rx_Buff[ETH_RX_BUFFER_COUNT][ETH_RX_BUFFER_SIZE] __attribute__((section(".RxArraySection"), aligned(32)));
 
 //__attribute__((section(".Rx_PoolSection"), aligned(32))) extern u8_t memp_memory_RX_POOL_base[];
 #endif
@@ -402,7 +402,7 @@ void ARTOS::network_init()
     mac[4] = (uint8_t)((hash2 >> 8) & 0xFF);
     mac[5] = (uint8_t)((hash2 >> 16) & 0xFF);
 
-    printf(ARTOS_NETWORK_NAME "Mac Address %02x:%02x:%02x:%02x:%02x\n",
+    printf(ARTOS_NETWORK_NAME "Mac Address %02x:%02x:%02x:%02x:%02x:%02x\n",
     						mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
     ethernet.open(mac);
 
@@ -478,7 +478,9 @@ void EthLinkTask::run()
 			netifapi_netif_set_link_down(interf);
 			ethernet.stop();
 			ethernet_started = false;
+#if defined(ARTOS_DHCP)
 			ip_assigned = false;
+#endif
 		}
 
 		if (new_link != EthernetLinkState::DOWN)

@@ -111,7 +111,7 @@ EthernetLinkState ethernet_check_link(void)
             return EthernetLinkState::UP_10_FULL;
 
         case LAN8742_STATUS_10MBITS_HALFDUPLEX:
-            return EthernetLinkState::UP_100_HALF;
+            return EthernetLinkState::UP_10_HALF;
 
         default:
             return EthernetLinkState::DOWN;

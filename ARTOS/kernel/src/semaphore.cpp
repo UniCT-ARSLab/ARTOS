@@ -55,13 +55,16 @@ bool ARTOS::Semaphore::timed_down(uint32_t timeout)
 	if (value == 0) {
 		add_to_wait_queue(&wait_q, tid);
 		Task_Timed_Block_I((void *)this, timeout);
+		__DSB();
 		__set_PRIMASK(primask);
+		__ISB();
+		return Task_Wait_State(tid) == WAIT_LOCK_ACQUIRED;
 	}
 	else {
 		value--;
 		__set_PRIMASK(primask);
+		return true;
 	}
-	return Task_Wait_State(tid) == WAIT_LOCK_ACQUIRED;
 }
 
 void ARTOS::Semaphore::up()
