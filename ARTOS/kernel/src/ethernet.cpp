@@ -32,19 +32,23 @@
 
 #define ETHIF_TX_TIMEOUT                       (2000U)
 
-/* Position buffer in SRAM D2 (0x30000000) */
+#if defined(STM32H7)
+#define ETH_SECTION(s)	__attribute__((section(s), aligned(32)))
+#else
+#define ETH_SECTION(s)	__attribute__((aligned(32)))
+#endif
+
 #if defined ( __GNUC__ )
-ETH_DMADescTypeDef DMARxDscrTab[ETH_RX_DESC_CNT] __attribute__((section(".RxDecripSection"), aligned(32)));
-ETH_DMADescTypeDef DMATxDscrTab[ETH_TX_DESC_CNT] __attribute__((section(".TxDecripSection"), aligned(32)));
+ETH_DMADescTypeDef DMARxDscrTab[ETH_RX_DESC_CNT] 	ETH_SECTION(".RxDecripSection");
+ETH_DMADescTypeDef DMATxDscrTab[ETH_TX_DESC_CNT] 	ETH_SECTION(".TxDecripSection");
 
 #define ETH_TX_BUFFER_SIZE 1536
 
-static uint8_t Tx_Buff[ETH_TX_BUFFER_SIZE] __attribute__((section(".TxArraySection"), aligned(32)));
+static uint8_t Tx_Buff[ETH_TX_BUFFER_SIZE] 			ETH_SECTION(".TxArraySection");
 
 // OK
-uint8_t Rx_Buff[ETH_RX_BUFFER_COUNT][ETH_RX_BUFFER_SIZE] __attribute__((section(".RxArraySection"), aligned(32)));
+uint8_t Rx_Buff[ETH_RX_BUFFER_COUNT][ETH_RX_BUFFER_SIZE] 		ETH_SECTION(".RxArraySection");
 
-//__attribute__((section(".Rx_PoolSection"), aligned(32))) extern u8_t memp_memory_RX_POOL_base[];
 #endif
 
 // OK
@@ -269,12 +273,20 @@ static HAL_StatusTypeDef ethernet_configure_mac(
 void eth_clock_config(ETH_TypeDef * eth)
 {
 	if (eth == ETH) {
+#if defined(STM32H7)
 		__HAL_RCC_ETH1MAC_CLK_ENABLE();
 		__HAL_RCC_ETH1TX_CLK_ENABLE();
 		__HAL_RCC_ETH1RX_CLK_ENABLE();
 		__HAL_RCC_SYSCFG_CLK_ENABLE();
-
-		HAL_SYSCFG_ETHInterfaceSelect(SYSCFG_ETH_RMII);	}
+		HAL_SYSCFG_ETHInterfaceSelect(SYSCFG_ETH_RMII);
+#elif defined(STM32H5)
+		__HAL_RCC_ETH_CLK_ENABLE();
+		__HAL_RCC_ETHTX_CLK_ENABLE();
+		__HAL_RCC_ETHRX_CLK_ENABLE();
+		__HAL_RCC_SBS_CLK_ENABLE();
+		HAL_SBS_ETHInterfaceSelect(SBS_ETH_RMII);
+#endif
+	}
 }
 
 void eth_nvic_config()

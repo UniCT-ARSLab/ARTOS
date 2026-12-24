@@ -24,6 +24,12 @@
 #include "artos_config_nucleo_h503.h"
 #elif defined(BOARD_NUCLEO_H563)
 #include "artos_config_nucleo_h563.h"
+
+#if defined(ARTOS_USE_ETHERNET)
+#define ARTOS_USE_LAN8742
+#endif
+
+
 #else
 #error "Board not defined"
 #endif
