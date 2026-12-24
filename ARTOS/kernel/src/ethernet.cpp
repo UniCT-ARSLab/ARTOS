@@ -353,7 +353,15 @@ void ARTOS::Ethernet::stop()
 	UNUSED(ret);
 }
 
-
+void ARTOS::Ethernet::wait_network()
+{
+	// the TCP/IP stack is initialized by EthLinkTask: do not open
+	// sockets until the interface has a link and an IP address
+	struct netif * n = &get_interface();
+	while (!netif_is_up(n) || !netif_is_link_up(n) ||
+			ip4_addr_isany_val(*netif_ip4_addr(n)))
+		ARTOS::Delay(100);
+}
 
 #include <stdio.h>
 
@@ -496,8 +504,8 @@ void EthLinkTask::run()
 			if (err != ERR_OK) {
 			    printf("DHCP start failed: %d\n", err);
 			}
-			netifapi_netif_set_link_up(interf);
 #endif
+			netifapi_netif_set_link_up(interf);
 		}
 
 		current_link = new_link;

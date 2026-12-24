@@ -29,6 +29,7 @@ namespace ARTOS {
 		virtual HAL_StatusTypeDef open(uint8_t *_mac_addr);
 		virtual void start();
 		virtual void stop();
+		virtual void wait_network();
 		virtual ETH_HandleTypeDef & get_handle() { return ethernet_port; };
 		virtual struct netif & get_interface() { return netif; };
 		virtual uint8_t * get_macaddr() { return mac_addr; };

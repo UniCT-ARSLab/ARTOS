@@ -259,11 +259,11 @@ err_t sys_sem_new(sys_sem_t *sem, u8_t count)
     return ERR_MEM;
   }
 
-  if(count == 0)	// Means it can't be taken
-  {
-	  (*sem)->down();
-//    osSemaphoreAcquire(*sem, 0);
-  }
+//  if(count == 0)	// Means it can't be taken
+//  {
+//	  (*sem)->down();
+////    osSemaphoreAcquire(*sem, 0);
+//  }
 
 #if SYS_STATS
   ++lwip_stats.sys.sem.used;
@@ -294,7 +294,7 @@ err_t sys_sem_new(sys_sem_t *sem, u8_t count)
 u32_t sys_arch_sem_wait(sys_sem_t *sem, u32_t timeout)
 {
   //uint32_t starttime = osKernelGetTickCount();
-  uint32_t starttime = ARTOS::GetTicks();
+  uint32_t starttime = C_GetTicks();
   bool status;
 
   if(timeout != 0)
@@ -303,7 +303,7 @@ u32_t sys_arch_sem_wait(sys_sem_t *sem, u32_t timeout)
     //if(osSemaphoreAcquire(*sem, timeout) == osOK)
     if (status)
     {
-        return (ARTOS::GetTicks() - starttime);
+        return (C_GetTicks() - starttime);
     }
     else
     {
@@ -314,7 +314,7 @@ u32_t sys_arch_sem_wait(sys_sem_t *sem, u32_t timeout)
   {
 	(*sem)->down();
     //while(osSemaphoreAcquire(*sem, osWaitForever) != osOK);
-    return (ARTOS::GetTicks() - starttime);
+    return (C_GetTicks() - starttime);
   }
 }
 
