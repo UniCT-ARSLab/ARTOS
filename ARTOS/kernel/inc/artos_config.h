@@ -13,6 +13,8 @@
 #define ARTOS_DEFAULT_STACK_SIZE_WORDS		1024
 #define ARTOS_WAIT_QUEUE_POOL_SIZE			ARTOS_MAX_TASKS
 
+#define ARTOS_TIMER_IRQ_PRIORITY			6
+
 #if defined(BOARD_NUCLEO_H723)
 #include "artos_config_nucleo_h723.h"
 
