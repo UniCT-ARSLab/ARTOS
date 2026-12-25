@@ -7,9 +7,10 @@
 #include <stdio.h>
 #include <string.h>
 #include <malloc.h>
+#include <unistd.h>
 #include "shell.h"
 
-#ifdef ARTOS_USE_CONSOLE
+#if defined(ARTOS_USE_CONSOLE) && defined(ARTOS_USE_SHELL)
 
 #ifdef ARTOS_USE_ETHERNET
 #include "lwip/netif.h"
@@ -49,12 +50,24 @@ static void cmd_ps(int argc, char ** argv)
 	}
 }
 
+// defined in the linker script, as used by _sbrk() in sysmem.c
+extern "C" uint8_t _end, _estack, _Min_Stack_Size;
+
 static void cmd_free(int argc, char ** argv)
 {
 	struct mallinfo m = mallinfo();
-	// "heap" is the memory taken so far: it can still grow
-	printf("heap %lu, used %lu, free %lu bytes\n",
-			(unsigned long)m.arena, (unsigned long)m.uordblks, (unsigned long)m.fordblks);
+	uint32_t start = (uint32_t)&_end;
+	uint32_t limit = (uint32_t)&_estack - (uint32_t)&_Min_Stack_Size;
+	uint32_t brk = (uint32_t)sbrk(0);
+	uint32_t never_used = limit - brk;		// not requested by malloc yet
+	uint32_t recycled = m.fordblks;			// freed blocks, ready to be reused
+
+	printf("total %lu, used %lu, free %lu bytes\n",
+			(unsigned long)(limit - start),
+			(unsigned long)(limit - start - never_used - recycled),
+			(unsigned long)(never_used + recycled));
+//	printf("free: %lu never used + %lu recycled\n",
+//			(unsigned long)never_used, (unsigned long)recycled);
 }
 
 static void cmd_uptime(int argc, char ** argv)
@@ -240,6 +253,7 @@ void ARTOS::Shell::execute()
 
 void ARTOS::Shell::run()
 {
+	ARTOS::Delay(2000);
 	printf("\nType \"help\" for the list of commands\n");
 	while (true) {
 		echo(prompt);
