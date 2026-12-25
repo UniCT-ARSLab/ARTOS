@@ -46,18 +46,14 @@ ETH_DMADescTypeDef DMATxDscrTab[ETH_TX_DESC_CNT] 	ETH_SECTION(".TxDecripSection"
 
 static uint8_t Tx_Buff[ETH_TX_BUFFER_SIZE] 			ETH_SECTION(".TxArraySection");
 
-// OK
-uint8_t Rx_Buff[ETH_RX_BUFFER_COUNT][ETH_RX_BUFFER_SIZE] 		ETH_SECTION(".RxArraySection");
+static uint8_t Rx_Buff[ETH_RX_BUFFER_COUNT][ETH_RX_BUFFER_SIZE] 		ETH_SECTION(".RxArraySection");
 
 #endif
 
-// OK
 static bool rx_buffer_used[ETH_RX_BUFFER_COUNT] = {false,};
 
-// OK
 ARTOS::Semaphore rx_semaphore(0, 1), tx_semaphore(0, 1);
 
-// OK
 typedef struct
 {
     uint8_t *data;

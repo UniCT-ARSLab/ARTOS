@@ -124,7 +124,14 @@ void ARTOS::I2C::open()
 #endif
 	assert(HAL_RCCEx_PeriphCLKConfig(&PeriphClkInitStruct) == HAL_OK);
 
+#if defined(STM32H7)
+	// HAL_RCCEx_GetPeriphCLKFreq() does not support I2C on H7:
+	// the clock source is D2PCLK1 (see i2c_clock_enable)
+	uint32_t i2c_clk = HAL_RCC_GetPCLK1Freq();
+#elif defined(STM32H5)
 	uint32_t i2c_clk = HAL_RCCEx_GetPeriphCLKFreq(periph_clock);
+#endif
+
 	i2c_port.Instance = peripheral;
 	i2c_port.Init.Timing = I2C_ComputeTiming(i2c_clk, speed);
 	i2c_port.Init.OwnAddress1 = 0;

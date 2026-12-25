@@ -30,12 +30,14 @@ ARTOS::MessageQueue::~MessageQueue()
 	t_queue_element * p = pool;
 	while (p != NULL) {
 		t_queue_element * next = p->next;
+		artos_free(p->data);
 		artos_free(p);
 		p = next;
 	}
 	p = head;
 	while (p != NULL) {
 		t_queue_element * next = p->next;
+		artos_free(p->data);
 		artos_free(p);
 		p = next;
 	}
