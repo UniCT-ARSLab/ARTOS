@@ -1,0 +1,35 @@
+/*
+ * main_SHELL.cpp
+ *
+ * Command shell on the console, with a custom command:
+ *     led on | led off | led toggle
+ */
+
+#include <stdio.h>
+#include <string.h>
+#include "artos.h"
+#include "../ARTOS/apps/shell/shell.h"
+
+static void cmd_led(int argc, char ** argv)
+{
+	if (argc == 2 && !strcmp(argv[1], "on"))
+		ARTOS::gpio_write(LD2, 1);
+	else if (argc == 2 && !strcmp(argv[1], "off"))
+		ARTOS::gpio_write(LD2, 0);
+	else if (argc == 2 && !strcmp(argv[1], "toggle"))
+		ARTOS::gpio_toggle(LD2);
+	else
+		printf("usage: led on|off|toggle\n");
+}
+
+static ARTOS::Shell shell;
+
+int main(void)
+{
+	ARTOS::Init();
+	ARTOS::gpio_config(LD2);
+	shell.add_command("led", "led on|off|toggle", cmd_led);
+	shell.add("shell");
+	ARTOS::Run();
+	for (;;);
+}
