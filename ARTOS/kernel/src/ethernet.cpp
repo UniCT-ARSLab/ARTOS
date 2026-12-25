@@ -462,7 +462,7 @@ void EthLinkTask::run()
 	struct netif * interf = &ethernet.get_interface();
 	printf(ETHLINKTASK_NAME "Started\n");
 	ARTOS::network_init();
-	eth_rx_task.add();
+	eth_rx_task.add("eth_rx");
 	while (true) {
 		ARTOS::Delay(500);
 		EthernetLinkState new_link = ethernet_check_link();

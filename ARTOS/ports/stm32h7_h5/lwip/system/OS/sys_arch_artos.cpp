@@ -449,7 +449,7 @@ sys_thread_t sys_thread_new(const char *name, lwip_thread_fn thread , void *arg,
 //                      };
 //  return osThreadNew(thread, arg, &attributes);
 	sys_thread_t t = new SysThread(thread, arg, stacksize);
-	t->add();
+	t->add(name);
 	return t;
 }
 

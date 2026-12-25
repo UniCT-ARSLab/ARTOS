@@ -27,9 +27,10 @@ void halt()
 	for (;;) {}
 }
 
-void ARTOS::Task::add()
+void ARTOS::Task::add(const char * name)
 {
-    Scheduler_AddTask(task_trampoline, stack_size, (void *)this);
+    int tid = Scheduler_AddTask(task_trampoline, stack_size, (void *)this);
+    Scheduler_SetTaskName(tid, name);
 }
 
 void ARTOS::Delay(uint32_t ms)
@@ -67,7 +68,7 @@ void ARTOS::Init()
 	setvbuf(stdout, NULL, _IONBF, 0);
 	ARTOS::Banner();
 #ifdef ARTOS_USE_ETHERNET
-	eth_link_task.add();
+	eth_link_task.add("eth_link");
 #endif
 }
 

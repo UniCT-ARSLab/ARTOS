@@ -8,6 +8,7 @@
 #ifndef TASK_H_
 #define TASK_H_
 
+#include <stddef.h>
 #include <stdint.h>
 #include "artos_config.h"
 
@@ -17,7 +18,7 @@ namespace ARTOS {
 		int stack_size;
 	public:
 		Task(int _s_size = ARTOS_DEFAULT_STACK_SIZE_WORDS) : stack_size(_s_size) { };
-		void add();
+		void add(const char * name = NULL);
 		virtual void run() = 0;
 	};
 

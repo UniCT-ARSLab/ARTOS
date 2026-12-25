@@ -6,6 +6,9 @@
 #include "scheduler.h"
 #include "alloc.h"
 
+// value used to fill a new stack, in order to measure its usage
+#define STACK_FILL_PATTERN		0xDEADBEEF
+
 static TCB_t tcbs[ARTOS_MAX_TASKS];
 static uint8_t task_count = 0;
 volatile uint8_t current_task = 0, last_ready_task = -1;
@@ -38,15 +41,20 @@ void Scheduler_Init(void)
     NVIC_SetPriority(SysTick_IRQn, 0xFE);
 
     // L'indice 0 e' riservato all'Idle Task
-    Scheduler_AddTask(Idle_Task, ARTOS_DEFAULT_STACK_SIZE_WORDS, (void *)0	);
+    int idle = Scheduler_AddTask(Idle_Task, ARTOS_DEFAULT_STACK_SIZE_WORDS, (void *)0	);
+    Scheduler_SetTaskName(idle, "idle");
 }
 
-void Scheduler_AddTask(void (*func)(void *), int stack_size_words, void * p)
+int Scheduler_AddTask(void (*func)(void *), int stack_size_words, void * p)
 {
-    if (task_count >= ARTOS_MAX_TASKS) return;
+    if (task_count >= ARTOS_MAX_TASKS) return -1;
 
     // create the stack
     uint32_t *stack = artos_allocate(stack_size_words * sizeof(uint32_t) + 8);
+    if (stack == NULL) return -1;
+    for (int i = 0; i < stack_size_words; i++) {
+        stack[i] = STACK_FILL_PATTERN;
+    }
     uint32_t *sp = stack + stack_size_words;
     // align pointer to 8 bytes
     sp = (uint32_t *)(((uintptr_t)sp) & ~((uintptr_t)0x7));
@@ -78,7 +86,34 @@ void Scheduler_AddTask(void (*func)(void *), int stack_size_words, void * p)
     tcbs[task_count].reent._stdin  = _GLOBAL_REENT->_stdin;
     tcbs[task_count].reent._stdout = _GLOBAL_REENT->_stdout;
     tcbs[task_count].reent._stderr = _GLOBAL_REENT->_stderr;
-    task_count++;
+    tcbs[task_count].name = NULL;
+    tcbs[task_count].stack = stack;
+    tcbs[task_count].stack_size = stack_size_words;
+    return task_count++;
+}
+
+void Scheduler_SetTaskName(int tid, const char * name)
+{
+    if (tid >= 0 && tid < task_count)
+        tcbs[tid].name = name;
+}
+
+int Scheduler_GetTaskInfo(int tid, TaskInfo_t * info)
+{
+    if (tid < 0 || tid >= task_count) return 0;
+
+    info->name = tcbs[tid].name;
+    info->state = tcbs[tid].state;
+    info->wait_state = tcbs[tid].wait_state;
+    info->delay_ticks = tcbs[tid].delay_ticks;
+    info->stack_size = tcbs[tid].stack_size;
+
+    // the stack grows downwards: count the words still untouched
+    uint32_t n = 0;
+    while (n < tcbs[tid].stack_size && tcbs[tid].stack[n] == STACK_FILL_PATTERN)
+        n++;
+    info->stack_free = n;
+    return 1;
 }
 
 void Schedule_Next(void)
