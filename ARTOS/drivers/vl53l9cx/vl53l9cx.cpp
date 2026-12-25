@@ -1218,11 +1218,12 @@ int ARTOS::VL53L9CX::init(int profile_id)
 	ARTOS::gpio_config(intr_pin);
 
 	if (timer != NULL) {
-		timer->init_pwm(0, 19); // init for PWM 12MHz
+		uint32_t clk = timer->clock_hz();
+		timer->init_pwm(clk, clk / 12e6); // init for PWM 12MHz
 		// PSC = 0 (div 1)
 		// ARR = 19 (i.e. 20)
 		timer->config_pwm_channel(timer_channel,clk_pin);
-		timer->set_duty(timer_channel, 10); // 50%
+		timer->set_duty_percentage(timer_channel, 50); // 50%
 	}
 
 	//ARTOS::gpio_config(clk_pin);
