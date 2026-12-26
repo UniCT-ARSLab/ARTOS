@@ -28,7 +28,10 @@ static bool compute_can_timing(uint32_t clk, uint32_t baudrate, struct t_can_lim
 								float &baud_error,
 								float tolerance = 0.01)
 {
-	uint32_t best = UINT32_MAX;
+	bool found = false;
+	float best_baud = 0;
+	uint32_t best_sp = 0;
+
 	// iterate through all possible baud rate divisor
 	for (uint32_t brp = 1; brp <= limits->brp_max;brp++) {
 		//if (clk % (brp * baudrate) != 0) continue;     	// only exact baudrate
@@ -46,22 +49,26 @@ static bool compute_can_timing(uint32_t clk, uint32_t baudrate, struct t_can_lim
 		uint32_t tseg1 = ntq - 1 - tseg2;
 		if (tseg1 > limits->tseg1_max) continue;
 
+		float real = (float)clk / (float)(brp * ntq);
+		float be = fabsf(real - baudrate) / baudrate;  // relative error
+		if (be > tolerance) continue;
+
 		// determine real sample point
 		uint32_t sp = (1 + tseg1) * 1000 / ntq;
-		uint32_t error = abs((int32_t)sp - (int32_t)sample_point);
+		uint32_t se = abs((int32_t)sp - (int32_t)sample_point);
 
-		if (error < best) {
-			uint32_t computed_baud = clk / (brp * (1 + tseg1 + tseg2));
-			baud_error = fabs((float)baudrate - (float)computed_baud);
-			//printf("%ld, %ld, %ld, %ld, %ld\n", error, best, brp, tseg1, tseg2);
-			best = error;
+		if (!found || be < best_baud || (be == best_baud && se < best_sp)) {
+			found = true;
+			best_baud = be;
+			best_sp = se;
 			settings.brp = brp;
 			settings.tseg1 = tseg1;
 			settings.tseg2 = tseg2;
 			settings.sjw = (tseg2 < limits->sjw_max) ? tseg2 : limits->sjw_max;
 		}
 	}
-	return best != UINT32_MAX;
+	baud_error = best_baud;
+	return found;
 }
 
 static void show_can_settings(const char * ifname, uint32_t clk, t_can_settings & settings)
@@ -157,7 +164,7 @@ bool ARTOS::CAN::open()
 	if (HAL_FDCAN_Init(&handle) != HAL_OK)
 		return false;
 
-	HAL_FDCAN_ConfigGlobalFilter(&handle, FDCAN_ACCEPT_IN_RX_FIFO0, FDCAN_REJECT, FDCAN_REJECT_REMOTE, FDCAN_REJECT_REMOTE);
+	HAL_FDCAN_ConfigGlobalFilter(&handle, FDCAN_ACCEPT_IN_RX_FIFO0, FDCAN_ACCEPT_IN_RX_FIFO0, FDCAN_REJECT_REMOTE, FDCAN_REJECT_REMOTE);
 
 	if (HAL_FDCAN_Start(&handle) != HAL_OK)
 		return false;
@@ -169,6 +176,8 @@ bool ARTOS::CAN::open()
     HAL_NVIC_SetPriority(FDCAN1_IT0_IRQn, ARTOS_CAN_IRQ_PRIORITY, 1);
     HAL_NVIC_EnableIRQ(FDCAN1_IT0_IRQn);
 #endif
+	ARTOS::gpio_config(tx_pin);
+	ARTOS::gpio_config(rx_pin);
 
 	return true;
 }
