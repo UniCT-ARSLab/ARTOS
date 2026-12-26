@@ -21,5 +21,6 @@
 #include "timer.h"
 #include "drivers.h"
 #include "ethernet.h"
+#include "can.h"
 
 #endif /* KERNEL_INC_ARTOS_H_ */

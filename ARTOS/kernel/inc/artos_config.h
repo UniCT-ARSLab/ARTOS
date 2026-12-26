@@ -14,6 +14,7 @@
 #define ARTOS_WAIT_QUEUE_POOL_SIZE			ARTOS_MAX_TASKS
 
 #define ARTOS_TIMER_IRQ_PRIORITY			6
+#define ARTOS_CAN_IRQ_PRIORITY				5
 
 #if defined(BOARD_NUCLEO_H723)
 #include "artos_config_nucleo_h723.h"
