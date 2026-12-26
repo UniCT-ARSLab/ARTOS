@@ -157,7 +157,7 @@ bool ARTOS::CAN::open()
 	handle.Init.RxBufferSize = FDCAN_DATA_BYTES_8;
 	handle.Init.TxEventsNbr = 0;
 	handle.Init.TxBuffersNbr = 0;
-	handle.Init.TxFifoQueueElmtsNbr = 1;
+	handle.Init.TxFifoQueueElmtsNbr = 16;
 	handle.Init.TxFifoQueueMode = FDCAN_TX_FIFO_OPERATION;
 	handle.Init.TxElmtSize = FDCAN_DATA_BYTES_8;
 
