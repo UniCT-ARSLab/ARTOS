@@ -46,7 +46,7 @@ static void cmd_ps(int argc, char ** argv)
 		printf("%2d  %-12s  %-8s  %5lu  %8lu\n", i,
 				t.name != NULL ? t.name : "-",
 				i == self ? "running" : state_name(t),
-				(unsigned long)(t.stack_size * 4), (unsigned long)(t.stack_free * 4));
+				(unsigned long)(t.stack_size), (unsigned long)(t.stack_free));
 	}
 }
 

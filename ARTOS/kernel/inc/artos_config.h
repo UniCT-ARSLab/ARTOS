@@ -9,12 +9,20 @@
 #define ARTOS_CONFIG_H_
 
 // kernel configuration
-#define ARTOS_MAX_TASKS 					10
+#define ARTOS_MAX_TASKS 					16
 #define ARTOS_DEFAULT_STACK_SIZE_WORDS		1024
 #define ARTOS_WAIT_QUEUE_POOL_SIZE			ARTOS_MAX_TASKS
 
+#define ARTOS_SYSTICK_IRQ_PRIORITY			0xFE
+#define ARTOS_PENDSV_IRQ_PRIORITY			0xFF
+
+#define ARTOS_ETH_IRQ_PRIORITY				5
 #define ARTOS_TIMER_IRQ_PRIORITY			6
 #define ARTOS_CAN_IRQ_PRIORITY				5
+
+#define ARTOS_USE_SYSLOG
+#define ARTOS_SYSLOG_MSG_LEN			80
+#define ARTOS_SYSLOG_QUEUE_SIZE			4
 
 #if defined(BOARD_NUCLEO_H723)
 #include "artos_config_nucleo_h723.h"

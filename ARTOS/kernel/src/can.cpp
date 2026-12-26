@@ -9,6 +9,7 @@
 #include "can.h"
 #include <stdio.h>
 #include <math.h>
+#include "syslog.h"
 
 #ifdef ARTOS_USE_CAN
 
@@ -73,12 +74,12 @@ static bool compute_can_timing(uint32_t clk, uint32_t baudrate, struct t_can_lim
 
 static void show_can_settings(const char * ifname, uint32_t clk, t_can_settings & settings)
 {
-	printf("[%s] Baud Rate Settings\n", ifname);
-	printf("[%s] CLOCK = %f MHz\n", ifname, clk / 1e6);
-	printf("[%s] BRP = %ld\n", ifname, settings.brp);
-	printf("[%s] TSEG1 = %ld\n", ifname, settings.tseg1);
-	printf("[%s] TSEG2 = %ld\n", ifname, settings.tseg2);
-	printf("[%s] Real Baudrate = %ld\n", ifname, clk / (settings.brp * (1 + settings.tseg1 + settings.tseg2)));
+	LOG("[%s] Baud Rate Settings", ifname);
+	LOG("[%s] CLOCK = %f MHz", ifname, clk / 1e6);
+	LOG("[%s] BRP = %ld", ifname, settings.brp);
+	LOG("[%s] TSEG1 = %ld", ifname, settings.tseg1);
+	LOG("[%s] TSEG2 = %ld", ifname, settings.tseg2);
+	LOG("[%s] Real Baudrate = %ld", ifname, clk / (settings.brp * (1 + settings.tseg1 + settings.tseg2)));
 }
 
 static uint32_t get_can_clock()
@@ -129,7 +130,7 @@ bool ARTOS::CAN::open()
 	bool ok = compute_can_timing(clk, baudrate, &can_limits_normal, 800, normal_settings, baud_error);
 
 	if (!ok) {
-		printf("[%s] Cannot find bit timing\n", get_can_ifname());
+		LOG("[%s] Cannot find bit timing", get_can_ifname());
 		return false;
 	}
 	show_can_settings(get_can_ifname(), clk, normal_settings);

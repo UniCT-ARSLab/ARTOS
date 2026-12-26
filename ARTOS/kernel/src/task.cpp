@@ -14,6 +14,7 @@
 #include "wait_queue.h"
 #include "ethernet.h"
 #include "ethernet_dma.h"
+#include "syslog.h"
 #include "artos_config.h"
 
 extern "C" void task_trampoline(void * p)
@@ -73,6 +74,9 @@ void ARTOS::Init()
 #endif
 	setvbuf(stdout, NULL, _IONBF, 0);
 	ARTOS::Banner();
+#ifdef ARTOS_USE_SYSLOG
+	syslog.add("syslog");
+#endif
 #ifdef ARTOS_USE_ETHERNET
 	eth_link_task.add("eth_link");
 #endif

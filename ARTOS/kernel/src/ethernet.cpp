@@ -15,6 +15,7 @@
 #include "ethernet_phy.h"
 #include "ethernet_dma.h"
 #include "gpio.h"
+#include "syslog.h"
 
 #include "lwip/etharp.h"
 #include "lwip/pbuf.h"
@@ -287,7 +288,7 @@ void eth_clock_config(ETH_TypeDef * eth)
 
 void eth_nvic_config()
 {
-    HAL_NVIC_SetPriority(ETH_IRQn, 5, 0);
+    HAL_NVIC_SetPriority(ETH_IRQn, ARTOS_ETH_IRQ_PRIORITY, 0);
     HAL_NVIC_EnableIRQ(ETH_IRQn);
 }
 
@@ -400,7 +401,7 @@ void ARTOS::network_init()
     ip4_addr_t gateway;
     uint8_t mac[6];
 
-    printf(ARTOS_NETWORK_NAME "Initializing Ethernet \n");
+    LOG(ARTOS_NETWORK_NAME "Initializing Ethernet");
 
     uint32_t uid0 = HAL_GetUIDw0();
     uint32_t uid1 = HAL_GetUIDw1();
@@ -418,7 +419,7 @@ void ARTOS::network_init()
     mac[4] = (uint8_t)((hash2 >> 8) & 0xFF);
     mac[5] = (uint8_t)((hash2 >> 16) & 0xFF);
 
-    printf(ARTOS_NETWORK_NAME "Mac Address %02x:%02x:%02x:%02x:%02x:%02x\n",
+    LOG(ARTOS_NETWORK_NAME "Mac Address %02x:%02x:%02x:%02x:%02x:%02x",
     						mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
     ethernet.open(mac);
 
@@ -446,7 +447,7 @@ void ARTOS::network_init()
 
     netif_set_default(&ethernet.get_interface());
     netif_set_up(&ethernet.get_interface());
-    printf(ARTOS_NETWORK_NAME "Starting LwIP\n");
+    LOG(ARTOS_NETWORK_NAME "Starting TCP/IP Stack");
 }
 
 
@@ -460,7 +461,7 @@ void EthLinkTask::run()
 	bool ip_assigned = false;
 #endif
 	struct netif * interf = &ethernet.get_interface();
-	printf(ETHLINKTASK_NAME "Started\n");
+	LOG(ETHLINKTASK_NAME "Started");
 	ARTOS::network_init();
 	eth_rx_task.add("eth_rx");
 	while (true) {
@@ -476,11 +477,11 @@ void EthLinkTask::run()
 #if defined(ARTOS_DHCP)
 		if (ethernet_started && !ip_assigned) {
 			if (dhcp_supplied_address(interf)) {
-				printf(ETHLINKTASK_NAME "IP Address %s\n",
+				LOG(ETHLINKTASK_NAME "IP Address %s",
 						ip4addr_ntoa(netif_ip4_addr(interf)) );
-				printf(ETHLINKTASK_NAME "Netmask %s\n",
+				LOG(ETHLINKTASK_NAME "Netmask %s",
 						ip4addr_ntoa(netif_ip4_netmask(interf)) );
-				printf(ETHLINKTASK_NAME "Gateway %s\n",
+				LOG(ETHLINKTASK_NAME "Gateway %s",
 						ip4addr_ntoa(netif_ip4_gw(interf)) );
 				ip_assigned = true;
 			}
@@ -490,7 +491,7 @@ void EthLinkTask::run()
 		if (new_link == current_link) continue;
 
 		if (ethernet_started) {
-			printf(ETHLINKTASK_NAME "Ethernet Link is Down\n");
+			LOG(ETHLINKTASK_NAME "Ethernet Link is Down");
 			netifapi_netif_set_link_down(interf);
 			ethernet.stop();
 			ethernet_started = false;
@@ -504,13 +505,13 @@ void EthLinkTask::run()
 			if (ethernet_configure_mac(new_link) != HAL_OK)
 				return;
 
-			printf(ETHLINKTASK_NAME "Ethernet Link is Up\n");
+			LOG(ETHLINKTASK_NAME "Ethernet Link is Up");
 			ethernet.start();
 			ethernet_started = true;
 #if defined(ARTOS_DHCP)
 			err_t err = netifapi_dhcp_start(interf);
 			if (err != ERR_OK) {
-			    printf("DHCP start failed: %d\n", err);
+			    LOG("DHCP start failed: %d", err);
 			}
 #endif
 			netifapi_netif_set_link_up(interf);
@@ -526,7 +527,7 @@ EthLinkTask eth_link_task;
 
 void EthRxTask::run()
 {
-	printf(ETHRXTASK_NAME "Started\n");
+	LOG(ETHRXTASK_NAME "Started");
 	while (true) {
 		rx_semaphore.down();
 		rx_task_delay = HAL_GetTick() - rx_irq_time;

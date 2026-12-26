@@ -37,8 +37,8 @@ void Scheduler_Init(void)
     // Attiva Automatic State Preservation e Lazy Stacking FPU
     FPU->FPCCR |= (FPU_FPCCR_ASPEN_Msk | FPU_FPCCR_LSPEN_Msk);
 
-    NVIC_SetPriority(PendSV_IRQn, 0xFF);
-    NVIC_SetPriority(SysTick_IRQn, 0xFE);
+    NVIC_SetPriority(PendSV_IRQn, ARTOS_PENDSV_IRQ_PRIORITY);
+    NVIC_SetPriority(SysTick_IRQn, ARTOS_SYSTICK_IRQ_PRIORITY);
 
     // L'indice 0 e' riservato all'Idle Task
     int idle = Scheduler_AddTask(Idle_Task, ARTOS_DEFAULT_STACK_SIZE_WORDS, (void *)0	);
