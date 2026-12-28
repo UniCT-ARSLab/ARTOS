@@ -1,0 +1,195 @@
+#!/usr/bin/python
+
+import argparse
+import sys
+from pathlib import Path
+import json
+import os
+import shutil
+import copy
+
+current_file_path = Path(__file__).resolve()
+sys.path.insert(0, current_file_path.parent)
+
+from cubeide import *
+
+root_main_folder = current_file_path.parent
+templates_folder = root_main_folder / "templates"
+boards_folder = templates_folder / "boards"
+hal_folder = templates_folder / "hal"
+main_folder = templates_folder / "main"
+ld_folder = templates_folder / "ldscripts"
+startup_folder = templates_folder / "startup"
+user_folder = templates_folder / "user"
+temp_dir = Path.home() / "temp"
+
+artos_folder = root_main_folder.parent / "ARTOS"
+
+INCLUDES = [
+          "Drivers/STM32H7xx_HAL_Driver/Inc",
+          "Drivers/CMSIS/Device/ST/STM32H7xx/Include",
+          "Drivers/CMSIS/Include",
+          "ARTOS/kernel/inc",
+          "ARTOS/networking/lwip/include",
+          "ARTOS/boards/inc",
+          "ARTOS/ports/stm32h7_h5/core",
+          "ARTOS/drivers/inc",
+          "ARTOS/ports/stm32h7_h5/lwip/system",
+          "ARTOS/apps/echo_server",
+          "ARTOS/apps/shell"
+          ]
+
+
+#print(main_folder)
+#print(templates_folder)
+#print(temp_dir)
+
+def list_boards():
+    for f in boards_folder.iterdir():
+        print(f.stem)
+
+
+def _copy_file(src,dst):
+    if not(dst.parent.exists()):
+        dst.parent.mkdir(parents=True)
+    print(f"Copying {dst}")
+    shutil.copy2(src, dst)
+
+def _copy_folder(src,dst):
+    if not(dst.exists()):
+        dst.mkdir(parents=True)
+    for fn in src.iterdir():
+        print(f"Copying {fn}")
+        shutil.copy2(fn, dst)
+
+# "repository" : "https://github.com/STMicroelectronics/stm32h7xx-hal-driver.git",
+# "source_prefix" : "./stm32h7xx-hal-driver",
+# "destination_prefix" : "./Drivers/STM32H7xx_HAL_Driver",
+# "file_list" : [
+def _copy_repository(project_path, libs_dir, json_data):
+    do_clone = False
+    if libs_dir is not None:
+        src_path = libs_dir
+        if not(src_path.exists()):
+            do_clone = True
+
+    if do_clone:
+        repo = json_data['repository']
+        print(f"Cloning {repo}...")
+        os.system(f"cd {temp_dir};git clone {repo}")
+
+        src_path = temp_dir / json_data['source_prefix']
+
+    dst_path = project_path / json_data['destination_prefix']
+    if not(dst_path.exists()):
+        dst_path.mkdir(parents=True)
+
+    for fname in json_data['file_list']:
+        src_file_path = src_path / Path(fname)
+        dst_file_path = dst_path / Path(fname)
+        dst_file_dir = dst_path / Path(fname).parent
+        if not(dst_file_dir.exists()):
+            dst_file_dir.mkdir(parents=True)
+        print(f"Copying {dst_file_path}")
+        shutil.copy2(src_file_path, dst_file_path)
+
+    if do_clone:
+        os.system(f"cd {temp_dir};rm -rf {src_path}")
+
+
+
+
+def create_project(args):
+    spec_file = boards_folder / args.board
+    spec_file = spec_file.with_suffix(".json")
+    with open(spec_file, "r") as f:
+        json_board_specs = json.load(f)
+
+    hal_file = hal_folder / json_board_specs['hal']
+    with open(hal_file, "r") as f:
+        json_hal_specs = json.load(f)
+
+    if not(args.dir.exists()):
+        print(f"{args.dir} is not a valid and existing path")
+        sys.exit(1)
+    project_path = args.dir / args.name
+    if project_path.exists():
+        if not(args.wipe):
+            print(f"{project_path} already exists")
+            sys.exit(1)
+        shutil.rmtree(project_path)
+    #print(json_board_specs)
+    #print(json_hal_specs)
+    project_path.mkdir()
+    if args.libs is not None:
+        hal_path = args.libs / json_hal_specs["HAL"]["destination_prefix"]
+        cmsis_path = args.libs / json_hal_specs["CMSIS"]["destination_prefix"]
+    else:
+        hal_path = None
+        cmsis_path = None
+    _copy_repository(project_path, hal_path, json_hal_specs["HAL"])
+    _copy_repository(project_path, cmsis_path, json_hal_specs["CMSIS"])
+
+    _copy_file(startup_folder / json_board_specs["startup"],
+               project_path / "Startup" / json_board_specs["startup"])
+    _copy_file(ld_folder / json_board_specs["ldscript"],
+               project_path / json_board_specs["ldscript"])
+    _copy_folder(main_folder / json_board_specs["main"], project_path / "Src")
+    _copy_file(main_folder / "main.cpp", project_path / "Src" / "main.cpp")
+    _copy_file(user_folder / json_board_specs["user"], project_path / "Inc" / "artos_user.h")
+
+    project_src_file = templates_folder / "projects" / ("project." + json_board_specs["project_suffix"])
+
+    cproject_src_file = templates_folder / "projects" / ("cproject." + json_board_specs["project_suffix"])
+
+    cubeide_proj = CubeIDEProject(project_src_file, cproject_src_file)
+
+    # include dirs
+    for include_path in INCLUDES:
+        print(f"Setting include dir: {include_path}")
+        cubeide_proj.add_include(include_path)
+
+    # defines
+    defines = [ "DEBUG", "STM32" ] + json_board_specs["defines"]
+    current_defines = copy.copy(cubeide_proj.defines(None,None))
+    for _def in defines:
+        print(f"Setting define: {_def}")
+        if _def in current_defines:
+            continue
+        cubeide_proj.add_define(_def)
+
+    cubeide_proj.set_linker_script(json_board_specs["ldscript"])
+
+    cubeide_proj.add_link("ARTOS", artos_folder)
+    cubeide_proj.add_source_folder("ARTOS")
+    cubeide_proj.add_source_folder("Drivers")
+
+    cubeide_proj.rename(args.name)
+    cubeide_proj.save(project_path)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="ARTOS project management tool")
+    sub = parser.add_subparsers(dest="command", required=True)
+    create = sub.add_parser("create", help="creates the project")
+    #create.add_argument("-c", "--cubeide", action="store_true", help="generate project for STM32CubeIDE")
+    #create.add_argument("-m", "--make", action="store_true", help="generate project with Makefile")
+    create.add_argument("-n", "--name", required=True, help="project name")
+    create.add_argument("-b", "--board", type=Path, required=True, help="board specification")
+    create.add_argument("-d", "--dir", type=Path, required=True, help="path where the project will be created")
+    create.add_argument("--libs", type=Path, default=None, help="path where the STM32Cube package is located (optional)")
+    create.add_argument("--wipe", action="store_true", help="clear destination directory if exists")
+
+    _list = sub.add_parser("list", help="lists supported MCU/Boards")
+
+    args = parser.parse_args()
+    #print(args.command)
+    if args.command == "list":
+        list_boards()
+    elif args.command == "create":
+        #if (not(args.cubeide))and(not(args.make)):
+        #    print("--cubeide or --make must be specified")
+        #    sys.exit(1)
+        create_project(args)
+
+

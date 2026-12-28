@@ -1,0 +1,13 @@
+{
+    "board"          : "NUCLEO_H723",
+    "mcu"            : "STM32H723ZGTX",
+    "family"         : "STM32H7",
+    "startup"        : "startup_stm32h723zgtx.s",
+    "main"           : "stm32h7xx",
+    "user"           : "artos_user_nucleo_h723.h",
+    "ldscript"       : "STM32H723ZGTX_FLASH.ld",
+    "hal"            : "stm32h7.json",
+    "project_suffix" : "h7xx",
+    "defines"        : [ "STM32H7SINGLE", "STM32H723ZGTx", "STM32H7", "STM32H723xx", "BOARD_NUCLEO_H723" ]
+}
+
