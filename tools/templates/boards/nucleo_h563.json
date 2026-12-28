@@ -1,0 +1,13 @@
+{
+    "board"          : "NUCLEO_H563",
+    "mcu"            : "STM32H563ZITx",
+    "family"         : "STM32H5",
+    "startup"        : "startup_stm32h563zitx.s",
+    "main"           : "stm32h5xx",
+    "user"           : "artos_user_nucleo_h563.h",
+    "ldscript"       : "STM32H563ZITX_FLASH.ld",
+    "hal"            : "stm32h5.json",
+    "project_suffix" : "h5xx",
+    "defines"        : [ "STM32H563ZITx", "STM32H5", "STM32H563xx", "BOARD_NUCLEO_H563" ]
+}
+

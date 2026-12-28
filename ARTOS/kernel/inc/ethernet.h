@@ -12,7 +12,7 @@
 
 #if defined(ARTOS_USE_ETHERNET)
 
-#include "stm32h7xx_hal.h"
+#include "stm32hal.h"
 #include "lwip/netif.h"
 
 #include "task.h"

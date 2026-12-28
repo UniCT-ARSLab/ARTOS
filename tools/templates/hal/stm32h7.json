@@ -1,4 +1,9 @@
 {
+    "includes" : [
+        "Drivers/STM32H7xx_HAL_Driver/Inc",
+        "Drivers/CMSIS/Device/ST/STM32H7xx/Include",
+        "Drivers/CMSIS/Include"
+    ],
     "HAL" : {
         "repository" : "https://github.com/STMicroelectronics/stm32h7xx-hal-driver.git",
         "source_prefix" : "./stm32h7xx-hal-driver",

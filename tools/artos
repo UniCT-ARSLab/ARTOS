@@ -26,9 +26,6 @@ temp_dir = Path.home() / "temp"
 artos_folder = root_main_folder.parent / "ARTOS"
 
 INCLUDES = [
-          "Drivers/STM32H7xx_HAL_Driver/Inc",
-          "Drivers/CMSIS/Device/ST/STM32H7xx/Include",
-          "Drivers/CMSIS/Include",
           "ARTOS/kernel/inc",
           "ARTOS/networking/lwip/include",
           "ARTOS/boards/inc",
@@ -72,11 +69,13 @@ def _copy_repository(project_path, libs_dir, json_data):
         src_path = libs_dir
         if not(src_path.exists()):
             do_clone = True
+    else:
+        do_clone = True
 
     if do_clone:
         repo = json_data['repository']
         print(f"Cloning {repo}...")
-        os.system(f"cd {temp_dir};git clone {repo}")
+        os.system(f"cd {temp_dir};git clone {repo} && git submodule init && git submodule update")
 
         src_path = temp_dir / json_data['source_prefix']
 
@@ -145,7 +144,7 @@ def create_project(args):
     cubeide_proj = CubeIDEProject(project_src_file, cproject_src_file)
 
     # include dirs
-    for include_path in INCLUDES:
+    for include_path in INCLUDES + json_hal_specs['includes']:
         print(f"Setting include dir: {include_path}")
         cubeide_proj.add_include(include_path)
 
