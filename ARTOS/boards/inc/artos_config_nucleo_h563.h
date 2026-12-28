@@ -16,6 +16,8 @@
 #define LD2		GPIO_OUTPUT(GPIO_F, 4, GPIO_PUSH_PULL)
 #define LD3		GPIO_OUTPUT(GPIO_G, 2, GPIO_PUSH_PULL)
 
+#define PB1			GPIO_RISING(GPIO_C, 13, GPIO_NO_PULL)
+#define PB1_EXTI	EVT_EXTI13
 
 // board configuration
 #define ARTOS_USE_SERIAL

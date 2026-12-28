@@ -2,7 +2,8 @@
     "includes" : [
         "Drivers/STM32H5xx_HAL_Driver/Inc",
         "Drivers/CMSIS/Device/ST/STM32H5xx/Include",
-        "Drivers/CMSIS/Include"
+        "Drivers/CMSIS/Include",
+        "ARTOS/ports/stm32h7_h5/core"
     ],
     "HAL" : {
         "repository" : "https://github.com/STMicroelectronics/stm32h5xx-hal-driver.git",

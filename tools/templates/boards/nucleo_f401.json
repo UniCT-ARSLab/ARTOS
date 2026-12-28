@@ -1,0 +1,13 @@
+{
+    "board"          : "NUCLEO_F401",
+    "mcu"            : "STM32F401RETx",
+    "family"         : "STM32F4",
+    "startup"        : "startup_stm32f401retx.s",
+    "main"           : "stm32f4xx",
+    "user"           : "artos_user_nucleo_f401.h",
+    "ldscript"       : "STM32F401RETX_FLASH.ld",
+    "hal"            : "stm32f4.json",
+    "project_suffix" : "f4xx",
+    "defines"        : [ "STM32HF401RETx", "STM32F4", "STM32F401xE", "BOARD_NUCLEO_F401" ]
+}
+

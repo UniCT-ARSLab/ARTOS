@@ -159,7 +159,7 @@ static void exti_enable(uint32_t pin)
 	case 13: NVIC_EnableIRQ(EXTI13_IRQn);break;
 	case 14: NVIC_EnableIRQ(EXTI14_IRQn);break;
 	case 15: NVIC_EnableIRQ(EXTI15_IRQn);break;
-#elif defined(STM32H7)
+#elif defined(STM32H7) || defined(STM32F4)
 	case 5:
 	case 6:
 	case 7:

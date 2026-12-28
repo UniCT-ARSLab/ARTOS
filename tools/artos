@@ -29,7 +29,6 @@ INCLUDES = [
           "ARTOS/kernel/inc",
           "ARTOS/networking/lwip/include",
           "ARTOS/boards/inc",
-          "ARTOS/ports/stm32h7_h5/core",
           "ARTOS/drivers/inc",
           "ARTOS/ports/stm32h7_h5/lwip/system",
           "ARTOS/apps/echo_server",

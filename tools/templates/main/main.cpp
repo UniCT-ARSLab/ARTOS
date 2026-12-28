@@ -1,7 +1,8 @@
 
+#include <stdio.h>
 #include "artos.h"
 
-class Task1_LED : public ARTOS::Task {
+class Task_LED : public ARTOS::Task {
 public:
     virtual void run() override {
         ARTOS::gpio_config(LD1);
@@ -13,14 +14,29 @@ public:
 };
 
 
+class Task_PB: public ARTOS::Task {
+public:
+	virtual void run() override {
+            ARTOS::gpio_config(PB1);
+	    while (1) {
+	    	ARTOS::exti_wait(PB1_EXTI);
+	    	printf("Button Pressed\n");
+                ARTOS::Delay(200); // debounce
+	    }
+	};
+};
 
-Task1_LED t1;
+
+
+Task_LED t1;
+Task_PB t2;
 
 int main(void)
 {
     ARTOS::Init();
 
-    t1.add("LED1");
+    t1.add("Led");
+    t2.add("Pushbutton");
 
     ARTOS::Run();
 }

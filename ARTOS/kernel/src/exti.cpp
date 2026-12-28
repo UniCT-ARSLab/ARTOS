@@ -50,7 +50,7 @@ HANDLER(15);
 //	HAL_GPIO_EXTI_IRQHandler(GPIO_PIN_13);
 //	Task_Event_WakeUp_I(EVT_EXTI13);
 //}
-#elif defined(STM32H7)
+#elif defined(STM32H7) || defined(STM32F4)
 
 #define HANDLER(num) \
 	extern "C" void EXTI ## num ## _IRQHandler(void) \
