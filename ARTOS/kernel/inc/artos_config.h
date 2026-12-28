@@ -8,6 +8,8 @@
 #ifndef ARTOS_CONFIG_H_
 #define ARTOS_CONFIG_H_
 
+#define ARTOS_VERSION						"1.0.0.alpha"
+
 // kernel configuration
 #define ARTOS_MAX_TASKS 					16
 #define ARTOS_DEFAULT_STACK_SIZE_WORDS		1024

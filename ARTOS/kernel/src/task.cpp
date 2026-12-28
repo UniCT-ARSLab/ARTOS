@@ -101,7 +101,7 @@ void ARTOS::Banner()
 	" / ___ |/ _, _/ / / / /_/ /___/ /\n"
 	"/_/  |_/_/ |_| /_/  \\____//____/\n"
 	);
-	printf("\nARTOS v.0.1.0 running on " ARTOS_BOARD_NAME "\n\n");
+	printf("\nARTOS v." ARTOS_VERSION " running on " ARTOS_BOARD_NAME "\n\n");
 	printf("MCU Type         : " ARTOS_CPU_NAME "\n");
 	printf("Clock Frequency  : %ld MHz\n", SystemCoreClock / 1000000);
 	printf("\n\n\n");
