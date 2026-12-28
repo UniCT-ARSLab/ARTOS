@@ -13,6 +13,10 @@
 #if defined(ARTOS_USE_ETHERNET)
 
 #include "stm32hal.h"
+#if !defined(ETH)
+#error "ARTOS_USE_ETHERNET: this MCU has no Ethernet peripheral"
+#endif
+
 #include "lwip/netif.h"
 
 #include "task.h"

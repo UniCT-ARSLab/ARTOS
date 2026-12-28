@@ -1,5 +1,5 @@
 
-#if defined(STM32H7) || defined(STM32H5)
+//#if defined(STM32H7) || defined(STM32H5)
 
 #include "artos_config.h"
 #include <string.h>
@@ -334,5 +334,5 @@ inline uint32_t Scheduler_GetTick(void)
 	return HAL_GetTick();
 }
 
-#endif
+//#endif
 

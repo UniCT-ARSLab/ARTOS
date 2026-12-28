@@ -9,7 +9,7 @@
 
 #include "artos.h"
 
-#ifdef ARTOS_USE_CONSOLE
+#if defined(ARTOS_USE_CONSOLE) && defined(ARTOS_APPS_SHELL)
 
 #define SHELL_MAX_COMMANDS	24
 #define SHELL_MAX_ARGS		8		// command name included

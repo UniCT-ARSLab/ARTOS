@@ -14,6 +14,9 @@
 #elif defined(STM32H5)
 #include "stm32h5xx.h"
 #include "stm32h5xx_hal.h"
+#elif defined(STM32F4)
+#include "stm32f4xx.h"
+#include "stm32f4xx_hal.h"
 #else
 #error "Target CPU not defined"
 #endif

@@ -23,7 +23,9 @@ static struct {
 } serial_objects[] = {
 		{USART1, USART1_IRQn, NULL},
 		{USART2, USART2_IRQn, NULL},
-		{USART3, USART3_IRQn, NULL}
+#if defined(USART3)
+		{USART3, USART3_IRQn, NULL},
+#endif
 };
 
 #define NUM_SERIALS		((int)(sizeof(serial_objects) / sizeof(serial_objects[0])))
@@ -51,9 +53,11 @@ void ARTOS::Serial::open()
 	serial_port.Init.Mode = UART_MODE_TX_RX;
 	serial_port.Init.HwFlowCtl = UART_HWCONTROL_NONE;
 	serial_port.Init.OverSampling = UART_OVERSAMPLING_16;
+#if !defined(STM32F4)
 	serial_port.Init.OneBitSampling = UART_ONE_BIT_SAMPLE_DISABLE;
 	serial_port.Init.ClockPrescaler = UART_PRESCALER_DIV1;
 	serial_port.AdvancedInit.AdvFeatureInit = UART_ADVFEATURE_NO_INIT;
+#endif
 	assert(HAL_UART_Init(&serial_port) == HAL_OK);
 
 	RCC_PeriphCLKInitTypeDef PeriphClkInitStruct = {0};
@@ -90,20 +94,32 @@ void ARTOS::Serial::open()
 }
 
 void ARTOS::Serial::irq_handler()
-{
-	if (__HAL_UART_GET_FLAG(&serial_port, UART_FLAG_RXNE)) {
-		uint8_t ch = (uint8_t)peripheral->RDR;	// it also clears RXNE
-		int next = (rx_head + 1) % ARTOS_SERIAL_RX_BUFFER_SIZE;
-		if (next != rx_tail) {		// if the buffer is full, the char is lost
-			rx_buffer[rx_head] = ch;
-			rx_head = next;
-			rx_sem.up();
-		}
-	}
-	// an error left pending would fire the interrupt forever
-	__HAL_UART_CLEAR_FLAG(&serial_port,
-			UART_CLEAR_OREF | UART_CLEAR_NEF | UART_CLEAR_FEF | UART_CLEAR_PEF);
+ {
+#if defined(STM32F4)
+	// reading SR and then DR clears both RXNE and the error flags
+	uint32_t sr = peripheral->SR;
+	if ((sr & (USART_SR_RXNE | USART_SR_ORE | USART_SR_NE | USART_SR_FE | USART_SR_PE)) == 0)
+		return;
+	uint8_t ch = (uint8_t)peripheral->DR;
+	if (sr & USART_SR_RXNE) {
+#else
+ 	if (__HAL_UART_GET_FLAG(&serial_port, UART_FLAG_RXNE)) {
+ 		uint8_t ch = (uint8_t)peripheral->RDR;	// it also clears RXNE
+#endif
+ 		int next = (rx_head + 1) % ARTOS_SERIAL_RX_BUFFER_SIZE;
+ 		if (next != rx_tail) {		// if the buffer is full, the char is lost
+ 			rx_buffer[rx_head] = ch;
+ 			rx_sem.up();
+ 		}
+ 	}
+#if !defined(STM32F4)
+ 	// an error left pending would fire the interrupt forever
+ 	__HAL_UART_CLEAR_FLAG(&serial_port,
+ 			UART_CLEAR_OREF | UART_CLEAR_NEF | UART_CLEAR_FEF | UART_CLEAR_PEF);
+#endif
 }
+
+
 
 void ARTOS::Serial::put(char ch)
 {
@@ -184,25 +200,34 @@ extern "C" {
 // the index is the position in serial_objects
 void USART1_IRQHandler(void)	{ serial_irq(0); }
 void USART2_IRQHandler(void)	{ serial_irq(1); }
+#if defined(USART3)
 void USART3_IRQHandler(void)	{ serial_irq(2); }
+#endif
 
 }
 
+#if defined(STM32F4)
+#define USART_PERIPHCLK(n)	0
+#else
+#define USART_PERIPHCLK(n)	RCC_PERIPHCLK_USART##n
+#endif
 
 static uint32_t usart_clock_enable(USART_TypeDef * p)
 {
 	if (p == USART1) {
 		__HAL_RCC_USART1_CLK_ENABLE();
-		return RCC_PERIPHCLK_USART1;
+		return USART_PERIPHCLK(1);
 	}
 	else if (p == USART2) {
 		__HAL_RCC_USART2_CLK_ENABLE();
-		return RCC_PERIPHCLK_USART2;
+		return USART_PERIPHCLK(2);
 	}
+#if defined(USART3)
 	else if (p == USART3) {
 		__HAL_RCC_USART3_CLK_ENABLE();
-		return RCC_PERIPHCLK_USART3;
+		return USART_PERIPHCLK(3);
 	}
+#endif
 	else
 		return 0;
 }

@@ -42,11 +42,15 @@
 #define ARTOS_USE_LAN8742
 #endif
 
+#elif defined(BOARD_NUCLEO_F401)
+#include "artos_config_nucleo_f401.h"
 
 #else
 #error "Board not defined"
 #endif
 
 #include "artos_user.h"
+
+
 
 #endif /* ARTOS_CONFIG_H_ */
