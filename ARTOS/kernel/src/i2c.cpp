@@ -13,6 +13,7 @@
 #include "gpio.h"
 #include "atomic.h"
 
+#if !defined(STM32F4)
 static uint32_t I2C_ComputeTiming(uint32_t i2cclk_hz, uint32_t scl_freq_hz)
 {
     uint32_t t_i2cclk_ns = 1000000000U / i2cclk_hz;
@@ -82,6 +83,7 @@ static uint32_t I2C_ComputeTiming(uint32_t i2cclk_hz, uint32_t scl_freq_hz)
            ((sclh   & 0xFFU) << 8)  |
            ((scll   & 0xFFU) << 0);
 }
+#endif
 
 #if defined(STM32H7)
 static void i2c_clock_enable(I2C_TypeDef * p, uint32_t & peripheral_clock, uint32_t & clock_source)
@@ -101,6 +103,15 @@ static void i2c_clock_enable(I2C_TypeDef * p, uint32_t & peripheral_clock, uint3
 		clock_source = RCC_I2C1CLKSOURCE_PCLK1;
 	}
 }
+#elif defined(STM32F4)
+static void i2c_clock_enable(I2C_TypeDef * p, uint32_t & peripheral_clock, uint32_t & clock_source)
+{
+	if (p == I2C1) {
+		__HAL_RCC_I2C1_CLK_ENABLE();
+		peripheral_clock = 0;
+		clock_source = 0;
+	}
+}
 #endif
 
 ARTOS::I2C::~I2C()
@@ -109,8 +120,35 @@ ARTOS::I2C::~I2C()
 		HAL_I2C_DeInit(&i2c_port);
 }
 
+#if defined(STM32F4)
+
 void ARTOS::I2C::open()
 {
+	ARTOS::gpio_config(scl_pin);
+	ARTOS::gpio_config(sda_pin);
+
+	uint32_t periph_clock, clock_source;
+	i2c_clock_enable(peripheral, periph_clock, clock_source);
+
+	i2c_port.Instance = peripheral;
+	i2c_port.Init.ClockSpeed = speed;		// max 400 kHz
+	i2c_port.Init.DutyCycle = I2C_DUTYCYCLE_2;
+	i2c_port.Init.OwnAddress1 = 0;
+	i2c_port.Init.AddressingMode = I2C_ADDRESSINGMODE_7BIT;
+	i2c_port.Init.DualAddressMode = I2C_DUALADDRESS_DISABLE;
+	i2c_port.Init.OwnAddress2 = 0;
+	i2c_port.Init.GeneralCallMode = I2C_GENERALCALL_DISABLE;
+	i2c_port.Init.NoStretchMode = I2C_NOSTRETCH_DISABLE;
+
+	assert(HAL_I2C_Init(&i2c_port) == HAL_OK);
+}
+
+#else
+void ARTOS::I2C::open()
+{
+	ARTOS::gpio_config(scl_pin);
+	ARTOS::gpio_config(sda_pin);
+
 	uint32_t periph_clock, clock_source;
 	i2c_clock_enable(peripheral, periph_clock, clock_source);
 
@@ -144,12 +182,10 @@ void ARTOS::I2C::open()
 
 	assert(HAL_I2C_Init(&i2c_port) == HAL_OK);
 
-	ARTOS::gpio_config(scl_pin);
-	ARTOS::gpio_config(sda_pin);
-
 	// Analog filter
 	assert(HAL_I2CEx_ConfigAnalogFilter(&i2c_port, I2C_ANALOGFILTER_ENABLE) == HAL_OK);
 }
+#endif
 
 HAL_StatusTypeDef ARTOS::I2C::write_registers(uint16_t DevAddress, uint16_t MemAddress,
                             			uint8_t *pData, uint16_t Size, uint32_t Timeout)
