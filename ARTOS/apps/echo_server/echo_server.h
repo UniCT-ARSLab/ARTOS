@@ -10,6 +10,8 @@
 
 #include "artos.h"
 
+#if defined(ARTOS_USE_ETHERNET) && defined(ARTOS_APPS_ECHO_SERVER)
+
 #define ECHO_SERVER_DEFAULT_PORT	1234
 #define ECHO_BUF_SIZE	512
 
@@ -23,5 +25,7 @@ namespace ARTOS {
 		void run() override;
 	};
 };
+
+#endif
 
 #endif /* APPS_ECHO_SERVER_ECHO_SERVER_H_ */

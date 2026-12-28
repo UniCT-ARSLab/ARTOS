@@ -10,7 +10,7 @@
 #include <unistd.h>
 #include "shell.h"
 
-#if defined(ARTOS_USE_CONSOLE) && defined(ARTOS_USE_SHELL)
+#if defined(ARTOS_USE_CONSOLE) && defined(ARTOS_APPS_SHELL)
 
 #ifdef ARTOS_USE_ETHERNET
 #include "lwip/netif.h"

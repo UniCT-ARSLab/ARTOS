@@ -5,8 +5,9 @@
  *      Author: corrado
  */
 
-
 #include "echo_server.h"
+#if defined(ARTOS_USE_ETHERNET) && defined(ARTOS_APPS_ECHO_SERVER)
+
 #include "lwip/sockets.h"
 
 int ARTOS::EchoServer::open_server()
@@ -53,3 +54,5 @@ void ARTOS::EchoServer::run()
 		printf("[Echo] Client disconnected\n");
 	}
 }
+
+#endif

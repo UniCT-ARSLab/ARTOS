@@ -49,7 +49,7 @@ extern "C" uint32_t C_GetTicks()
 	return Scheduler_GetTick();
 }
 
-#ifdef ARTOS_USE_SHELL
+#ifdef ARTOS_APPS_SHELL
 #include "shell.h"
 ARTOS::Shell shell;
 #endif
@@ -80,7 +80,7 @@ void ARTOS::Init()
 #ifdef ARTOS_USE_ETHERNET
 	eth_link_task.add("eth_link");
 #endif
-#ifdef ARTOS_USE_SHELL
+#ifdef ARTOS_APPS_SHELL
 	shell.add("shell");
 #endif
 }
