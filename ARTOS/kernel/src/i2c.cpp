@@ -116,14 +116,19 @@ static void i2c_clock_enable(I2C_TypeDef * p, uint32_t & peripheral_clock, uint3
 
 ARTOS::I2C::~I2C()
 {
-	if (i2c_port.Instance != NULL)
+	if (i2c_port.Instance != NULL) {
 		HAL_I2C_DeInit(&i2c_port);
+		opened = false;
+	}
 }
-
-#if defined(STM32F4)
 
 void ARTOS::I2C::open()
 {
+	if (opened)
+		return;
+	PERIPH_ATOMIC_ENTER();
+#if defined(STM32F4)
+
 	ARTOS::gpio_config(scl_pin);
 	ARTOS::gpio_config(sda_pin);
 
@@ -141,11 +146,9 @@ void ARTOS::I2C::open()
 	i2c_port.Init.NoStretchMode = I2C_NOSTRETCH_DISABLE;
 
 	assert(HAL_I2C_Init(&i2c_port) == HAL_OK);
-}
 
 #else
-void ARTOS::I2C::open()
-{
+
 	ARTOS::gpio_config(scl_pin);
 	ARTOS::gpio_config(sda_pin);
 
@@ -184,8 +187,10 @@ void ARTOS::I2C::open()
 
 	// Analog filter
 	assert(HAL_I2CEx_ConfigAnalogFilter(&i2c_port, I2C_ANALOGFILTER_ENABLE) == HAL_OK);
-}
 #endif
+	opened = true;
+	PERIPH_ATOMIC_LEAVE();
+}
 
 HAL_StatusTypeDef ARTOS::I2C::write_registers(uint16_t DevAddress, uint16_t MemAddress,
                             			uint8_t *pData, uint16_t Size, uint32_t Timeout)

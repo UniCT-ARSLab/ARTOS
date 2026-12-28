@@ -22,4 +22,8 @@
 #include "../vl53l9cx/vl53l9cx.h"
 #endif
 
+#ifdef ARTOS_USE_LSM6DSO
+#include "../lsm6dso/lsm6dso.h"
+#endif
+
 #endif /* DRIVERS_INC_DRIVERS_H_ */

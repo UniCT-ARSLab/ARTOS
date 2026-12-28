@@ -18,11 +18,12 @@ namespace ARTOS {
 		I2C_TypeDef * peripheral;
 		int speed;
 		int scl_pin, sda_pin;
+		bool opened;
 		I2C_HandleTypeDef i2c_port;
 		ARTOS::Mutex m;
 	public:
 		I2C(I2C_TypeDef * sp, int _speed, int scl, int sda)
-			: peripheral(sp), speed(_speed), scl_pin(scl), sda_pin(sda)
+			: peripheral(sp), speed(_speed), scl_pin(scl), sda_pin(sda), opened(false)
 		{ i2c_port.Instance = NULL; };
 		virtual ~I2C();
 		virtual void open();
