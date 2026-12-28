@@ -240,6 +240,7 @@ int Task_Wait_State(int tid)
 void SysTick_Handler(void)
 {
     HAL_IncTick();
+    if (!artos_running) return;
 
     // Update TASK_WAIT_TIME tasks timers (Skip Idle Task)
     for (uint8_t i = 1; i < task_count; i++) {

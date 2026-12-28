@@ -109,6 +109,7 @@ void ARTOS::Serial::irq_handler()
  		int next = (rx_head + 1) % ARTOS_SERIAL_RX_BUFFER_SIZE;
  		if (next != rx_tail) {		// if the buffer is full, the char is lost
  			rx_buffer[rx_head] = ch;
+ 			rx_head = next;
  			rx_sem.up();
  		}
  	}
