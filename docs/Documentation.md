@@ -1,6 +1,6 @@
 # ARTOS Documentation
 
-## Basic source code template
+## 1. Basic source code template
 
 Using ARTOS is really simple. Just write a ``main.cpp`` with the following code template:
 
@@ -17,7 +17,7 @@ Using ARTOS is really simple. Just write a ``main.cpp`` with the following code 
           return 0;
       }
 
-## Your first task
+## 2. Your first task
 
 An ARTOS Task is defined by subclassing ``ARTOS::Task`` and overriding the ``run()`` method.
 Then, after instantiating your class (statically or dynamically), use the ``add()`` method
@@ -54,3 +54,15 @@ Here it is an example of a task that prints a message periodically:
 
 
 
+You can add other tasks in the same way.
+
+## 3. The shell
+
+Created projects feature a minimal shell that can be used to inspect your system.
+
+The shell provides the following commands:
+- ``help``, shows command list
+- ``ps``, lists tasks, with ID, name and used memory
+- ``free``, shows the free memory heap
+- ``uptime``, shows the uptime
+- ``reboot``, reboots the board

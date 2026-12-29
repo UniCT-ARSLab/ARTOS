@@ -78,7 +78,7 @@ Now open the STM32CubeIDE and import the project you created, you will see your 
 
 Compile thed project and download it into the board. If everything is ok:
 
-- In your terminal program you will see the ARTOS startup banner
+- In your terminal program (use 115200 bps) you will see the ARTOS startup banner
 
           ___    ____  __________  _____
          /   |  / __ \/_  __/ __ \/ ___/
