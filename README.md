@@ -78,6 +78,23 @@ Compile thed project and download it into the board. If everything is ok:
 
 - In your terminal program you will see the ARTOS startup banner
 
+        ___    ____  __________  _____
+       /   |  / __ \/_  __/ __ \/ ___/
+      / /| | / /_/ / / / / / / /\__ \
+     / ___ |/ _, _/ / / / /_/ /___/ /
+    /_/  |_/_/ |_| /_/  \____//____/
+
+    ARTOS v.1.0.0.alpha running on NUCLEO-F401
+
+    MCU Type         : STM32F401RETx
+    Clock Frequency  : 84 MHz
+
+
+
+
+    Type "help" for the list of commands
+    artos>
+
 - The green led of the board will flash with a 500ms period
 - If you press the blue button, the message ``Button pressed`` will appear in your terminal window.
 
