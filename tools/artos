@@ -41,8 +41,12 @@ INCLUDES = [
 #print(temp_dir)
 
 def list_boards():
+    print("")
+    print("Boards/MCUs currently supported in ARTOS")
+    print("")
     for f in boards_folder.iterdir():
-        print(f.stem)
+        print("\t", f.stem)
+    print("")
 
 
 def _copy_file(src,dst):
@@ -175,8 +179,8 @@ if __name__ == "__main__":
     create.add_argument("-n", "--name", required=True, help="project name")
     create.add_argument("-b", "--board", type=Path, required=True, help="board specification")
     create.add_argument("-d", "--dir", type=Path, required=True, help="path where the project will be created")
-    create.add_argument("--libs", type=Path, default=None, help="path where the STM32Cube package is located (optional)")
-    create.add_argument("--wipe", action="store_true", help="clear destination directory if exists")
+    create.add_argument("--libs", type=Path, required=True, help="path where the STM32Cube package is located")
+    create.add_argument("--wipe", action="store_true", help="clear project directory if exists")
 
     _list = sub.add_parser("list", help="lists supported MCU/Boards")
 
