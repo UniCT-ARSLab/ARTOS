@@ -7,6 +7,7 @@
 
 
 #include "gpio.h"
+#include "semaphore.h"
 
 GPIO_TypeDef * gpio_table [8]= {
 #ifdef GPIOA
@@ -53,8 +54,11 @@ GPIO_TypeDef * gpio_table [8]= {
 
 static void exti_enable(uint32_t pin);
 
+ARTOS::Mutex gpio_mutex;
+
 void ARTOS::gpio_config(t_gpio_spec gp)
 {
+	gpio_mutex.acquire();
 	GPIO_InitTypeDef GPIO_InitStruct = {0};
 
 	GPIO_TypeDef * gpio = GPIO_GET_PORT(gp);
@@ -120,6 +124,8 @@ void ARTOS::gpio_config(t_gpio_spec gp)
 
 	if (ty == GPIO_TYPE_IT_FALLING || ty == GPIO_TYPE_IT_RISING)
 		exti_enable(GPIO_GET_PIN(gp));
+
+	gpio_mutex.release();
 }
 
 void ARTOS::gpio_write(t_gpio_spec gp, int val)

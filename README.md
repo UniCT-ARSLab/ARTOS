@@ -9,6 +9,8 @@
 
 ARTOS can be installed by simply cloning this git repository.
 It contains the ARTOS source code, some examples and a tool to automatically create projects.
+Currently the tool runs only with Linux, but I guess that it can be also used in Windows with WSL.
+A Windows version will be provided soon.
 
 Requirements:
 - STM32CubeIDE
@@ -98,3 +100,8 @@ Compile thed project and download it into the board. If everything is ok:
 - The green led of the board will flash with a 500ms period
 - If you press the blue button, the message ``Button pressed`` will appear in your terminal window.
 
+## Documentation
+
+You can find the docs here:
+
+[ARTOS Documentation](docs/Documentation.md)
