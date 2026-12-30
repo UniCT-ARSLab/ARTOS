@@ -66,3 +66,8 @@ The shell provides the following commands:
 - ``free``, shows the free memory heap
 - ``uptime``, shows the uptime
 - ``reboot``, reboots the board
+
+## 4. Modules List
+
+[GPIOs](GPIO.md)
+
