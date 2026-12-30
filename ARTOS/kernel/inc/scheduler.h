@@ -32,7 +32,8 @@ typedef struct {
     WaitState_t wait_state;
     uint32_t event_mask;
     uint32_t delay_ticks; // residual milliseconds counter
-    uint8_t priority;
+    uint8_t priority;       // higher value = higher priority
+    uint64_t last_run;      // used by the round-robin
     const char * name;
     uint32_t * stack;       // lowest address of the stack
     uint32_t stack_size;    // in words
@@ -42,6 +43,7 @@ typedef struct {
     const char * name;
     TaskState_t state;
     WaitState_t wait_state;
+    uint8_t priority;
     uint32_t delay_ticks;
     uint32_t stack_size;    // in words
     uint32_t stack_free;    // words never used so far

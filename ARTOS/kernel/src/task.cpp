@@ -30,7 +30,7 @@ void halt()
 
 void ARTOS::Task::add(const char * name)
 {
-    int tid = Scheduler_AddTask(task_trampoline, stack_size, (void *)this, ARTOS_PRIORITY_DEFAULT);
+    int tid = Scheduler_AddTask(task_trampoline, stack_size, (void *)this, priority);
     Scheduler_SetTaskName(tid, name);
 }
 
