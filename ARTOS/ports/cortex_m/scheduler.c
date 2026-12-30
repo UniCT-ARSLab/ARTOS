@@ -126,14 +126,14 @@ void Schedule_Next(void)
 
     current_tcb_ptr = &tcbs[current_task];
 
-    // Find the ready task with the highest priority. Among tasks with the
+    // Find the ready task with the highest priority (lowest value). Among tasks with the
     // same priority, take the one that has not been selected for the longest
     // time (round-robin)
     for (uint8_t i = 1; i < task_count; i++) {
         if (tcbs[i].state != TASK_READY)
             continue;
         if (next == 0 ||
-            tcbs[i].priority > tcbs[next].priority ||
+            tcbs[i].priority < tcbs[next].priority ||
             (tcbs[i].priority == tcbs[next].priority && tcbs[i].last_run < tcbs[next].last_run))
             next = i;
     }

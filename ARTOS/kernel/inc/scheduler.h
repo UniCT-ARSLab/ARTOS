@@ -32,7 +32,7 @@ typedef struct {
     WaitState_t wait_state;
     uint32_t event_mask;
     uint32_t delay_ticks; // residual milliseconds counter
-    uint8_t priority;       // higher value = higher priority
+    uint8_t priority;       // lower value = higher priority
     uint64_t last_run;      // used by the round-robin
     const char * name;
     uint32_t * stack;       // lowest address of the stack
@@ -49,9 +49,10 @@ typedef struct {
     uint32_t stack_free;    // words never used so far
 } TaskInfo_t;
 
-#define ARTOS_PRIORITY_LOWEST	0
+// lower value = higher priority
+#define ARTOS_PRIORITY_HIGHEST	0
 #define ARTOS_PRIORITY_DEFAULT	128
-#define ARTOS_PRIORITY_HIGHEST	255
+#define ARTOS_PRIORITY_LOWEST	255
 
 void halt();
 
