@@ -58,7 +58,7 @@ You can add other tasks in the same way.
 
 ## 3. The shell
 
-Created projects feature a minimal shell that can be used to inspect your system.
+Created projects feature a minimal shell that can be used, from a serial terminal, to inspect your system.
 
 The shell provides the following commands:
 - ``help``, shows command list
