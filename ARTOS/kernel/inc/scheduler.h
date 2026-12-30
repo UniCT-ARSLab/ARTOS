@@ -31,7 +31,8 @@ typedef struct {
     TaskState_t state;
     WaitState_t wait_state;
     uint32_t event_mask;
-    uint32_t delay_ticks; // Contatore millisecondi residui
+    uint32_t delay_ticks; // residual milliseconds counter
+    uint8_t priority;
     const char * name;
     uint32_t * stack;       // lowest address of the stack
     uint32_t stack_size;    // in words
@@ -46,13 +47,15 @@ typedef struct {
     uint32_t stack_free;    // words never used so far
 } TaskInfo_t;
 
+#define ARTOS_PRIORITY_LOWEST	0
 #define ARTOS_PRIORITY_DEFAULT	128
+#define ARTOS_PRIORITY_HIGHEST	255
 
 void halt();
 
 void Scheduler_Init(void);
 // return the task id, or -1 on error
-int Scheduler_AddTask(void (*func)(void *), int stack_size, void * p);
+int Scheduler_AddTask(void (*func)(void *), int stack_size, void * p, uint8_t pri);
 void Scheduler_SetTaskName(int tid, const char * name);
 int Scheduler_GetTaskInfo(int tid, TaskInfo_t * info);
 void Scheduler_Start(void);

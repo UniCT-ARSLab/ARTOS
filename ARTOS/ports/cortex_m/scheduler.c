@@ -41,11 +41,11 @@ void Scheduler_Init(void)
     NVIC_SetPriority(SysTick_IRQn, ARTOS_SYSTICK_IRQ_PRIORITY);
 
     // L'indice 0 e' riservato all'Idle Task
-    int idle = Scheduler_AddTask(Idle_Task, ARTOS_DEFAULT_STACK_SIZE_WORDS, (void *)0	);
+    int idle = Scheduler_AddTask(Idle_Task, ARTOS_DEFAULT_STACK_SIZE_WORDS, (void *)0, ARTOS_PRIORITY_DEFAULT);
     Scheduler_SetTaskName(idle, "idle");
 }
 
-int Scheduler_AddTask(void (*func)(void *), int stack_size_words, void * p)
+int Scheduler_AddTask(void (*func)(void *), int stack_size_words, void * p, uint8_t pri)
 {
     if (task_count >= ARTOS_MAX_TASKS) return -1;
 
@@ -87,6 +87,7 @@ int Scheduler_AddTask(void (*func)(void *), int stack_size_words, void * p)
     tcbs[task_count].reent._stdout = _GLOBAL_REENT->_stdout;
     tcbs[task_count].reent._stderr = _GLOBAL_REENT->_stderr;
     tcbs[task_count].name = NULL;
+    tcbs[task_count].priority = pri;
     tcbs[task_count].stack = stack;
     tcbs[task_count].stack_size = stack_size_words;
     return task_count++;
@@ -122,6 +123,8 @@ void Schedule_Next(void)
 
     uint8_t next = last_ready_task;//current_task;
     uint8_t found = 0;
+    uint8_t lowest_pri = tcbs[last_ready_task].priority;
+    uint8_t task_found = last_ready_task;
 
     // Find first ready task in Round-Robin
     if (task_count > 1) {
@@ -131,9 +134,12 @@ void Schedule_Next(void)
                 next = 1;
             }
             if (tcbs[next].state == TASK_READY) {
-            	last_ready_task = next;
-                found = 1;
-                break;
+            	if (tcbs[next].priority < lowest_pri) {
+            		task_found = next;
+            		lowest_pri = tcbs[task_found].priority;
+            		found = 1;
+            	}
+                //break;
             }
         }
     }
@@ -141,6 +147,9 @@ void Schedule_Next(void)
     // No ready task, execute IDLE
     if (!found) {
         next = 0;
+    }
+    else {
+    	next = task_found;
     }
 
     current_task = next;
