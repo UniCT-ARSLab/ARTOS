@@ -69,6 +69,8 @@ where the number reflects the pin number you configured.
 E.g., if you defined PC13 as a triggering pin with:
 
         #define MYPIN   GPIO_FALLING(GPIO_C, 13, GPIO_NO_PULL,GPIO_SPEED_HIGH)
+        ...
+        ARTOS::gpio_config(MYPIN);
 
 you can call
 
