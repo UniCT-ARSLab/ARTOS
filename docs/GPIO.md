@@ -58,6 +58,24 @@ The pin definition is also used in the other three functions for pin driving/rea
 | ``ARTOS::gpio_read(pin)``  | Reads a GPIO Pin, e.g.``int val = ARTOS::gpio_read(MYPIN)``|
 | ``ARTOS::gpio_toggle(pin)``  | Toggles GPIO Pin, e.g.``ARTOS::gpio_toggle(MYPIN)``|
 
+## 3. Handling External Inputs
+
+When you configure a GPIO pin as external interrupt, i.e. by means of ``GPIO_RISING`` or ``GPIO_FALLING``,
+probably you would also like to recognize/wait for the event occurrence.
+
+Waiting for the event is performed by calling function ``ARTOS::exti_wait`` passing, as unique parameter,
+one of the constants ``EVT_EXTI0``, ``EVT_EXTI1``, ..., ``EVT_EXTI15``,
+where the number reflects the pin number you configured.
+E.g., if you defined PC13 as a triggering pin with:
+
+        #define MYPIN   GPIO_FALLING(GPIO_C, 13, GPIO_NO_PULL,GPIO_SPEED_HIGH)
+
+you can call
+
+        ARTOS::exti_wait(EVT_EXTI13);
+
+to wait for the falling edge occurence on PC13.
+
 
 
 
