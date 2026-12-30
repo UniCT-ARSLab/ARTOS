@@ -41,6 +41,8 @@ If you want to map alternate function 4 for pin PB8 as I2C1, you have to write
 
         #define MYAFPIN   GPIO_ALTERNATE(GPIO_B, 8, GPIO_AF4_I2C1, GPIO_OPEN_DRAIN, GPIO_SPEED_HIGH)
 
+Check includes files in [ARTOS/boards/inc](../ARTOS/boards/inc) for some examples of GPIO pin definition.
+
 ## 2. Configuring and driving a GPIO
 
 After having defined you pin as above, you must first configure it by invoking ``ARTOS::gpio_config`` with you pin definition as parameter, e.g.:
