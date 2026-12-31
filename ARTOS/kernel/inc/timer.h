@@ -19,7 +19,8 @@ namespace ARTOS {
 
 	typedef enum {
 		TIMER_MODE_NORMAL,
-		TIMER_MODE_PWM
+		TIMER_MODE_PWM,
+		TIMER_MODE_QEI
 	} t_timer_mode;
 
 	class Timer {
@@ -37,6 +38,7 @@ namespace ARTOS {
 		virtual ~Timer();
 		virtual bool init(uint32_t tick_frequency, uint32_t autoreload_ticks);
 		virtual bool init_pwm(uint32_t tick_frequency, uint32_t autoreload_ticks);
+		virtual bool init_qei(t_gpio_spec qei_a, t_gpio_spec qei_b);
 		virtual bool start();
 		virtual void stop();
 		virtual uint32_t get() { return peripheral->CNT; };

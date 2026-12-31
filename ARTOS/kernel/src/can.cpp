@@ -13,6 +13,7 @@
 
 #ifdef ARTOS_USE_CAN
 
+#if defined(STM32H5) || defined(STM32H7)
 struct t_can_limits {
 	uint32_t brp_max, tseg1_max, tseg2_max, sjw_max;
 };
@@ -245,4 +246,9 @@ extern "C" void FDCAN1_IT0_IRQHandler(void)
 
 #endif
 
+#else /* defined(STM32H7)...*/
+#error "CAN not supported by this MCU"
 #endif
+
+#endif /* ARTOS_USE_CAN */
+

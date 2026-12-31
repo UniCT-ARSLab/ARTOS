@@ -192,6 +192,38 @@ bool ARTOS::Timer::init_pwm(uint32_t tick_frequency, uint32_t autoreload_ticks)
 	return true;
 }
 
+bool ARTOS::Timer::init_qei(t_gpio_spec qei_a, t_gpio_spec qei_b)
+{
+	mode = TIMER_MODE_QEI;
+	timer_clock_config(peripheral);
+
+	ARTOS::gpio_config(qei_a);
+	ARTOS::gpio_config(qei_b);
+
+	TIM_Encoder_InitTypeDef enc = {};
+
+	handle.Instance = peripheral;
+	handle.Init.Prescaler = 0;						// conta ogni fronte
+	handle.Init.CounterMode = TIM_COUNTERMODE_UP;		// la direzione la decide l'encoder
+	handle.Init.Period = 0xFFFFFFFF;					// 0xFFFF per i timer a 16 bit
+	handle.Init.ClockDivision = TIM_CLOCKDIVISION_DIV1;
+	handle.Init.AutoReloadPreload = TIM_AUTORELOAD_PRELOAD_DISABLE;
+
+	enc.EncoderMode = TIM_ENCODERMODE_TI12;			// x4: tutti i fronti di A e B
+
+	enc.IC1Polarity = TIM_ICPOLARITY_RISING;
+	enc.IC1Selection = TIM_ICSELECTION_DIRECTTI;
+	enc.IC1Prescaler = TIM_ICPSC_DIV1;
+	enc.IC1Filter = 5;								// da 0 a 15
+
+	enc.IC2Polarity = TIM_ICPOLARITY_RISING;
+	enc.IC2Selection = TIM_ICSELECTION_DIRECTTI;
+	enc.IC2Prescaler = TIM_ICPSC_DIV1;
+	enc.IC2Filter = 5;
+
+	assert(HAL_TIM_Encoder_Init(&handle, &enc) == HAL_OK);
+}
+
 bool ARTOS::Timer::start()
 {
 	if (handle.Instance == NULL)
@@ -199,17 +231,24 @@ bool ARTOS::Timer::start()
 	if (started)
 		return true;
 
-	// restart the PWM channels switched off by stop()
-	for (int i = 0; i < 4; i++) {
-		uint8_t bit = 1 << i;
-		if ((pwm_configured & bit) && !(pwm_running & bit)) {
-			if (HAL_TIM_PWM_Start(&handle, pwm_channels[i]) != HAL_OK)
-				return false;
-			pwm_running |= bit;
-		}
+	if (mode == TIMER_MODE_QEI) {
+		if (HAL_TIM_Encoder_Start(&handle, TIM_CHANNEL_ALL) != HAL_OK)
+			return false;
+
 	}
-	if (HAL_TIM_Base_Start(&handle) != HAL_OK)
-		return false;
+	else {
+		// restart the PWM channels switched off by stop()
+		for (int i = 0; i < 4; i++) {
+			uint8_t bit = 1 << i;
+			if ((pwm_configured & bit) && !(pwm_running & bit)) {
+				if (HAL_TIM_PWM_Start(&handle, pwm_channels[i]) != HAL_OK)
+					return false;
+				pwm_running |= bit;
+			}
+		}
+		if (HAL_TIM_Base_Start(&handle) != HAL_OK)
+			return false;
+	}
 	started = true;
 	return true;
 }
