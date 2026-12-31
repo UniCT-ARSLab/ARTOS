@@ -1,6 +1,8 @@
 {
     "board"          : "NUCLEO_F401",
     "mcu"            : "STM32F401RETx",
+    "cpu"            : "cortex-m4",
+    "fpu"            : "fpv4-sp-d16",
     "family"         : "STM32F4",
     "startup"        : "startup_stm32f401retx.s",
     "main"           : "stm32f4xx",

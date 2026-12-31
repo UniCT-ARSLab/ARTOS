@@ -15,7 +15,9 @@ t_exti_mask ARTOS::exti_wait(t_exti_mask mask)
     uint32_t primask = __get_PRIMASK();
 	__disable_irq();
 	Task_Event_Block_I(mask);
+	__DSB();
 	__set_PRIMASK(primask);
+	__ISB();
 	return mask;
 }
 

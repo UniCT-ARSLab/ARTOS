@@ -1,6 +1,8 @@
 {
     "board"          : "NUCLEO_H723",
     "mcu"            : "STM32H723ZGTX",
+    "cpu"            : "cortex-m7",
+    "fpu"            : "fpv5-d16",
     "family"         : "STM32H7",
     "startup"        : "startup_stm32h723zgtx.s",
     "main"           : "stm32h7xx",

@@ -38,7 +38,9 @@ bool ARTOS::Semaphore::down(bool blocking)
 			add_to_wait_queue(&wait_q, tid);
 			Task_Block_I((void *)this);
 		}
+		__DSB();
 		__set_PRIMASK(primask);
+		__ISB();
 	}
 	else {
 		value--;

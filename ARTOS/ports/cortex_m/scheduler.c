@@ -15,7 +15,15 @@ volatile uint8_t current_task = 0;
 volatile uint8_t artos_running = 0;
 
 TCB_t * volatile current_tcb_ptr = 0;
-TCB_t * volatile next_tcb_ptr = 0;
+
+// Ask for a context switch: the next task is selected by PendSV_Handler.
+// SysTick and the drivers are active before Scheduler_Start(), when there
+// is no task to switch to
+static inline void Request_Switch(void)
+{
+    if (artos_running)
+        SCB->ICSR = SCB_ICSR_PENDSVSET_Msk;
+}
 
 
 void semaphore_pop_task(void * s, int tid);
@@ -119,12 +127,11 @@ int Scheduler_GetTaskInfo(int tid, TaskInfo_t * info)
     return 1;
 }
 
-void Schedule_Next(void)
+// Called only by PendSV_Handler and Scheduler_Start, with interrupts disabled
+__attribute__((used)) void Schedule_Next(void)
 {
     static uint64_t run_counter = 0;
     uint8_t next = 0;       // no ready task: execute IDLE
-
-    current_tcb_ptr = &tcbs[current_task];
 
     // Find the ready task with the highest priority (lowest value). Among tasks with the
     // same priority, take the one that has not been selected for the longest
@@ -141,15 +148,8 @@ void Schedule_Next(void)
         tcbs[next].last_run = ++run_counter;
 
     current_task = next;
-    next_tcb_ptr = &tcbs[current_task];
-    _impure_ptr = &next_tcb_ptr->reent;
-}
-
-void Schedule_This(int tid)
-{
-	current_task = tid;
-	next_tcb_ptr = &tcbs[current_task];
-    _impure_ptr = &next_tcb_ptr->reent;
+    current_tcb_ptr = &tcbs[current_task];
+    _impure_ptr = &current_tcb_ptr->reent;
 }
 
 void Task_Delay(uint32_t ms)
@@ -161,8 +161,7 @@ void Task_Delay(uint32_t ms)
     tcbs[current_task].state = TASK_WAIT_TIME;
     tcbs[current_task].waiter = NULL;
     tcbs[current_task].wait_state = WAIT_NOP;
-    Schedule_Next();
-    SCB->ICSR |= SCB_ICSR_PENDSVSET_Msk; // Start context switch
+    Request_Switch();
     __enable_irq();
 }
 
@@ -178,8 +177,7 @@ void Task_Timed_Block_I(void * waiter, uint32_t ms)
     tcbs[current_task].state = TASK_WAIT_TIME;
     tcbs[current_task].waiter = waiter;
     tcbs[current_task].wait_state = WAIT_LOCK_PENDING;
-    Schedule_Next();
-    SCB->ICSR |= SCB_ICSR_PENDSVSET_Msk; // Start context switch
+    Request_Switch();
 }
 
 void Task_Block_I(void * waiter)
@@ -190,8 +188,7 @@ void Task_Block_I(void * waiter)
     tcbs[current_task].state = TASK_BLOCKED;
     tcbs[current_task].waiter = waiter;
     tcbs[current_task].wait_state = WAIT_LOCK_PENDING;
-    Schedule_Next();
-    SCB->ICSR |= SCB_ICSR_PENDSVSET_Msk; // Start context switch
+    Request_Switch();
 }
 
 void Task_Event_Block_I(uint32_t mask)
@@ -202,14 +199,22 @@ void Task_Event_Block_I(uint32_t mask)
     tcbs[current_task].state = TASK_BLOCKED;
     tcbs[current_task].event_mask = mask;
     tcbs[current_task].wait_state = WAIT_EVENT_PENDING;
-    Schedule_Next();
-    SCB->ICSR |= SCB_ICSR_PENDSVSET_Msk; // Start context switch
+    Request_Switch();
+}
+
+// A task has become ready: if it is more important than the current one,
+// execute it at once (if we are in an interrupt, as soon as it ends)
+static inline void Preempt_If_Needed(int tid)
+{
+    if (current_task == 0 || tcbs[tid].priority < tcbs[current_task].priority)
+        Request_Switch();
 }
 
 void Task_WakeUp_I(int tid)
 {
     tcbs[tid].state = TASK_READY;
     tcbs[tid].wait_state = WAIT_LOCK_ACQUIRED;
+    Preempt_If_Needed(tid);
 }
 
 void Task_Event_WakeUp_I(uint32_t bits)
@@ -218,15 +223,16 @@ void Task_Event_WakeUp_I(uint32_t bits)
         if (tcbs[i].state == TASK_BLOCKED && (tcbs[i].event_mask & bits) != 0) {
             tcbs[i].state = TASK_READY;
             tcbs[i].event_mask = 0;
+            Preempt_If_Needed(i);
         }
     }
 }
 
 
-void Task_Yield_I(int tid)
+// Give the CPU to the other tasks with the same priority
+void Task_Yield_I(void)
 {
-    Schedule_This(tid);
-    SCB->ICSR |= SCB_ICSR_PENDSVSET_Msk; // Start context switch
+    Request_Switch();
 }
 
 int Task_Wait_State(int tid)
@@ -238,6 +244,9 @@ void SysTick_Handler(void)
 {
     HAL_IncTick();
     if (!artos_running) return;
+
+    // the wait queues are also used by interrupts with a higher priority
+    __disable_irq();
 
     // Update TASK_WAIT_TIME tasks timers (Skip Idle Task)
     for (uint8_t i = 1; i < task_count; i++) {
@@ -254,11 +263,9 @@ void SysTick_Handler(void)
         }
     }
 
-    // Select the next task and switch to it
-    Schedule_Next();
-    if (current_tcb_ptr != next_tcb_ptr) {
-        SCB->ICSR |= SCB_ICSR_PENDSVSET_Msk;
-    }
+    // Time slice ended: select the next task and switch to it
+    Request_Switch();
+    __enable_irq();
 }
 
 __attribute__((naked)) void PendSV_Handler(void)
@@ -278,7 +285,9 @@ __attribute__((naked)) void PendSV_Handler(void)
         "LDR     R2, [R1]               \n"
         "STR     R0, [R2]               \n"
 
-        "LDR     R1, =next_tcb_ptr      \n"
+        "BL      Schedule_Next          \n"
+
+        "LDR     R1, =current_tcb_ptr   \n"
         "LDR     R2, [R1]               \n"
         "LDR     R0, [R2]               \n"
 
@@ -298,8 +307,9 @@ __attribute__((naked)) void PendSV_Handler(void)
 
 void Scheduler_Start(void)
 {
+    __disable_irq();        // enabled again when the first task starts
+
     Schedule_Next();        // start from the task with the highest priority
-    current_tcb_ptr = next_tcb_ptr;
 
     __set_CONTROL(__get_CONTROL() & ~CONTROL_FPCA_Msk);
     __ISB();

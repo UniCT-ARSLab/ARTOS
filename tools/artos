@@ -140,6 +140,39 @@ def create_project(args):
     _copy_file(main_folder / "main.cpp", project_path / "Src" / "main.cpp")
     _copy_file(user_folder / json_board_specs["user"], project_path / "Inc" / "artos_user.h")
 
+    if args.make:
+        create_makefile(args, project_path, json_board_specs, json_hal_specs)
+    if args.cubeide or not(args.make):
+        create_cubeide(args, project_path, json_board_specs, json_hal_specs)
+
+
+def create_makefile(args, project_path, json_board_specs, json_hal_specs):
+    includes = [ "Inc" ] + INCLUDES + json_hal_specs['includes']
+    # the ARTOS folder is not copied into the project
+    includes = [ "$(ARTOS_PATH)" + i[len("ARTOS"):] if i.startswith("ARTOS/") else i
+                 for i in includes ]
+    defines = [ "STM32" ] + json_board_specs["defines"]
+
+    with open(templates_folder / "projects" / "Makefile.template", "r") as f:
+        text = f.read()
+
+    for key, value in {
+            "NAME"       : args.name,
+            "BOARD"      : json_board_specs["board"],
+            "ARTOS_PATH" : str(artos_folder),
+            "CPU"        : json_board_specs["cpu"],
+            "FPU"        : json_board_specs["fpu"],
+            "LDSCRIPT"   : json_board_specs["ldscript"],
+            "DEFINES"    : " \\\n".join("  -D" + d for d in defines),
+            "INCLUDES"   : " \\\n".join("  -I" + i for i in includes) }.items():
+        text = text.replace("@" + key + "@", value)
+
+    print(f"Creating {project_path / 'Makefile'}")
+    with open(project_path / "Makefile", "w") as f:
+        f.write(text)
+
+
+def create_cubeide(args, project_path, json_board_specs, json_hal_specs):
     project_src_file = templates_folder / "projects" / ("project." + json_board_specs["project_suffix"])
 
     cproject_src_file = templates_folder / "projects" / ("cproject." + json_board_specs["project_suffix"])
@@ -174,8 +207,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="ARTOS project management tool")
     sub = parser.add_subparsers(dest="command", required=True)
     create = sub.add_parser("create", help="creates the project")
-    #create.add_argument("-c", "--cubeide", action="store_true", help="generate project for STM32CubeIDE")
-    #create.add_argument("-m", "--make", action="store_true", help="generate project with Makefile")
+    create.add_argument("-c", "--cubeide", action="store_true", help="generate project for STM32CubeIDE (default)")
+    create.add_argument("-m", "--make", action="store_true", help="generate project with Makefile")
     create.add_argument("-n", "--name", required=True, help="project name")
     create.add_argument("-b", "--board", type=Path, required=True, help="board specification")
     create.add_argument("-d", "--dir", type=Path, required=True, help="path where the project will be created")
@@ -189,9 +222,9 @@ if __name__ == "__main__":
     if args.command == "list":
         list_boards()
     elif args.command == "create":
-        #if (not(args.cubeide))and(not(args.make)):
-        #    print("--cubeide or --make must be specified")
-        #    sys.exit(1)
+        if not(args.cubeide) and not(args.make):
+            print("You must specify --cubeide or --make")
+            sys.exit(1)
         create_project(args)
 
 

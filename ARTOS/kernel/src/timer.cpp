@@ -203,18 +203,18 @@ bool ARTOS::Timer::init_qei(t_gpio_spec qei_a, t_gpio_spec qei_b)
 	TIM_Encoder_InitTypeDef enc = {};
 
 	handle.Instance = peripheral;
-	handle.Init.Prescaler = 0;						// conta ogni fronte
-	handle.Init.CounterMode = TIM_COUNTERMODE_UP;		// la direzione la decide l'encoder
-	handle.Init.Period = 0xFFFFFFFF;					// 0xFFFF per i timer a 16 bit
+	handle.Init.Prescaler = 0;
+	handle.Init.CounterMode = TIM_COUNTERMODE_UP;
+	handle.Init.Period = 0xFFFFFFFF;
 	handle.Init.ClockDivision = TIM_CLOCKDIVISION_DIV1;
 	handle.Init.AutoReloadPreload = TIM_AUTORELOAD_PRELOAD_DISABLE;
 
-	enc.EncoderMode = TIM_ENCODERMODE_TI12;			// x4: tutti i fronti di A e B
+	enc.EncoderMode = TIM_ENCODERMODE_TI12;
 
 	enc.IC1Polarity = TIM_ICPOLARITY_RISING;
 	enc.IC1Selection = TIM_ICSELECTION_DIRECTTI;
 	enc.IC1Prescaler = TIM_ICPSC_DIV1;
-	enc.IC1Filter = 5;								// da 0 a 15
+	enc.IC1Filter = 5;								// from 0 to 15
 
 	enc.IC2Polarity = TIM_ICPOLARITY_RISING;
 	enc.IC2Selection = TIM_ICSELECTION_DIRECTTI;

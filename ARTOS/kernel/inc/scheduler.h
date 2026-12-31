@@ -70,7 +70,7 @@ void Task_Event_Block_I(uint32_t mask);
 void Task_Timed_Block_I(void * waiter, uint32_t ms);
 void Task_WakeUp_I(int tid);
 void Task_Event_WakeUp_I(uint32_t bits);
-void Task_Yield_I(int tid);
+void Task_Yield_I(void);
 uint32_t Scheduler_GetTick(void);
 int Task_Wait_State(int tid);
 

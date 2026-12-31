@@ -38,10 +38,12 @@ You will see:
 To create a project, use the ``artos`` tool followed by ``create`` and using the syntax:
 
     $ ./artos create --help
-    usage: artos create [-h] -n NAME -b BOARD -d DIR [--libs LIBS] [--wipe]
+    usage: artos create [-h] [-c] [-m] -n NAME -b BOARD -d DIR --libs LIBS [--wipe]
 
     options:
       -h, --help         show this help message and exit
+      -c, --cubeide      generate project for STM32CubeIDE (default)
+      -m, --make         generate project with Makefile
       -n, --name NAME    project name
       -b, --board BOARD  board specification
       -d, --dir DIR      path where the project will be created
@@ -99,6 +101,25 @@ Compile thed project and download it into the board. If everything is ok:
 
 - The green led of the board will flash with a 500ms period
 - If you press the blue button, the message ``Button pressed`` will appear in your terminal window.
+
+### 3.2. Using a Makefile
+
+STM32CubeIDE is not mandatory: with the ``--make`` option the tool generates a project with a ``Makefile``
+(use ``--make --cubeide`` to have both in the same project):
+
+    $ ./artos create --make --name f401_sample --board nucleo_f401 --dir <mydir> --libs <path-of-stm32cubef4>
+    $ cd <mydir>/f401_sample
+    $ make -j                   # build (Debug)
+    $ make -j CONFIG=Release    # build with optimizations
+    $ make flash                # build and write the program to the board
+    $ make clean
+
+You need the ``arm-none-eabi-gcc`` compiler and, for ``make flash``, STM32CubeProgrammer
+(the ``STM32_Programmer_CLI`` command). If they are not in your ``PATH``, specify where they are:
+
+    $ make TOOLCHAIN=<path>/arm-none-eabi- PROGRAMMER=<path>/STM32_Programmer_CLI flash
+
+All the files in ``Src`` are compiled: the ``Makefile`` does not need any change when you add a new one.
 
 ## Documentation
 

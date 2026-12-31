@@ -1,6 +1,8 @@
 {
     "board"          : "NUCLEO_H563",
     "mcu"            : "STM32H563ZITx",
+    "cpu"            : "cortex-m33",
+    "fpu"            : "fpv5-sp-d16",
     "family"         : "STM32H5",
     "startup"        : "startup_stm32h563zitx.s",
     "main"           : "stm32h5xx",
