@@ -1,0 +1,17 @@
+#
+# Settings of this computer, used by the Makefile.
+# Change them if ARTOS or the tools are in another folder.
+#
+# Use $(HOME) and not ~ for your home folder
+#
+
+# path of the ARTOS sources (the folder that contains "kernel", "ports"...)
+ARTOS_PATH = @ARTOS_PATH@
+
+# prefix of the compiler, with its path if it is not in PATH, e.g.
+#   TOOLCHAIN = /opt/gcc-arm/bin/arm-none-eabi-
+TOOLCHAIN  = arm-none-eabi-
+
+# STM32CubeProgrammer command line tool, used by "make flash", with its
+# path if it is not in PATH
+PROGRAMMER = STM32_Programmer_CLI

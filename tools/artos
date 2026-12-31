@@ -153,10 +153,7 @@ def create_makefile(args, project_path, json_board_specs, json_hal_specs):
                  for i in includes ]
     defines = [ "STM32" ] + json_board_specs["defines"]
 
-    with open(templates_folder / "projects" / "Makefile.template", "r") as f:
-        text = f.read()
-
-    for key, value in {
+    values = {
             "NAME"       : args.name,
             "BOARD"      : json_board_specs["board"],
             "ARTOS_PATH" : str(artos_folder),
@@ -164,12 +161,17 @@ def create_makefile(args, project_path, json_board_specs, json_hal_specs):
             "FPU"        : json_board_specs["fpu"],
             "LDSCRIPT"   : json_board_specs["ldscript"],
             "DEFINES"    : " \\\n".join("  -D" + d for d in defines),
-            "INCLUDES"   : " \\\n".join("  -I" + i for i in includes) }.items():
-        text = text.replace("@" + key + "@", value)
+            "INCLUDES"   : " \\\n".join("  -I" + i for i in includes) }
 
-    print(f"Creating {project_path / 'Makefile'}")
-    with open(project_path / "Makefile", "w") as f:
-        f.write(text)
+    # Makefile.def contains what depends on the computer of the user
+    for name in [ "Makefile", "Makefile.def" ]:
+        with open(templates_folder / "projects" / (name + ".template"), "r") as f:
+            text = f.read()
+        for key, value in values.items():
+            text = text.replace("@" + key + "@", value)
+        print(f"Creating {project_path / name}")
+        with open(project_path / name, "w") as f:
+            f.write(text)
 
 
 def create_cubeide(args, project_path, json_board_specs, json_hal_specs):

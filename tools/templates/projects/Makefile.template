@@ -6,21 +6,23 @@
 #   make flash            build and write the program to the board
 #   make clean            remove the build folder
 #
-# Use "make -j" to compile many files at the same time
+# Use "make -j" to compile many files at the same time.
+# The paths of ARTOS and of the tools are in Makefile.def
 #
+
+# use only the rules written here
+MAKEFLAGS  += --no-builtin-rules
 
 TARGET     := @NAME@
 CONFIG     ?= Debug
 
-# path of the ARTOS sources
-ARTOS_PATH ?= @ARTOS_PATH@
+# ARTOS_PATH, TOOLCHAIN and PROGRAMMER
+include Makefile.def
+override ARTOS_PATH := $(abspath $(ARTOS_PATH))
 
-# prefix of the compiler, with its path if it is not in PATH, e.g.
-#   make TOOLCHAIN=/opt/gcc-arm/bin/arm-none-eabi-
-TOOLCHAIN  ?= arm-none-eabi-
-
-# STM32CubeProgrammer command line tool, used by "make flash"
-PROGRAMMER ?= STM32_Programmer_CLI
+ifeq ($(wildcard $(ARTOS_PATH)/kernel),)
+$(error ARTOS not found in "$(ARTOS_PATH)": set ARTOS_PATH in Makefile.def)
+endif
 
 CC      := $(TOOLCHAIN)gcc
 CXX     := $(TOOLCHAIN)g++
@@ -68,10 +70,6 @@ BUILD := build/$(CONFIG)
 PRJ_SRC   := $(shell find Src Startup Drivers -name '*.c' -o -name '*.cpp' -o -name '*.s')
 ARTOS_SRC := $(shell find $(ARTOS_PATH) -name '*.c' -o -name '*.cpp')
 
-ifeq ($(ARTOS_SRC),)
-$(error ARTOS not found in $(ARTOS_PATH): set ARTOS_PATH)
-endif
-
 OBJ := $(patsubst %,$(BUILD)/%.o,$(PRJ_SRC)) \
        $(patsubst $(ARTOS_PATH)/%,$(BUILD)/ARTOS/%.o,$(ARTOS_SRC))
 
@@ -90,27 +88,27 @@ $(ELF): $(OBJ) $(LDSCRIPT)
 %.bin: %.elf
 	@$(OBJCOPY) -O binary $< $@
 
-$(BUILD)/ARTOS/%.c.o: $(ARTOS_PATH)/%.c Makefile
+$(BUILD)/ARTOS/%.c.o: $(ARTOS_PATH)/%.c Makefile Makefile.def
 	@mkdir -p $(@D)
 	@echo "CC   $*.c"
 	@$(CC) $(CFLAGS) -c $< -o $@
 
-$(BUILD)/ARTOS/%.cpp.o: $(ARTOS_PATH)/%.cpp Makefile
+$(BUILD)/ARTOS/%.cpp.o: $(ARTOS_PATH)/%.cpp Makefile Makefile.def
 	@mkdir -p $(@D)
 	@echo "CXX  $*.cpp"
 	@$(CXX) $(CXXFLAGS) -c $< -o $@
 
-$(BUILD)/%.c.o: %.c Makefile
+$(BUILD)/%.c.o: %.c Makefile Makefile.def
 	@mkdir -p $(@D)
 	@echo "CC   $<"
 	@$(CC) $(CFLAGS) -c $< -o $@
 
-$(BUILD)/%.cpp.o: %.cpp Makefile
+$(BUILD)/%.cpp.o: %.cpp Makefile Makefile.def
 	@mkdir -p $(@D)
 	@echo "CXX  $<"
 	@$(CXX) $(CXXFLAGS) -c $< -o $@
 
-$(BUILD)/%.s.o: %.s Makefile
+$(BUILD)/%.s.o: %.s Makefile Makefile.def
 	@mkdir -p $(@D)
 	@echo "AS   $<"
 	@$(CC) $(ASFLAGS) -c $< -o $@
@@ -120,5 +118,10 @@ flash: $(ELF)
 
 clean:
 	rm -rf build
+
+# the .d files may contain sources that have been moved: ignore them
+%.c: ;
+%.cpp: ;
+%.d: ;
 
 -include $(OBJ:.o=.d)
