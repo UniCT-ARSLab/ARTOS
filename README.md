@@ -42,7 +42,7 @@ To create a project, use the ``artos`` tool followed by ``create`` and using the
 
     options:
       -h, --help         show this help message and exit
-      -c, --cubeide      generate project for STM32CubeIDE (default)
+      -c, --cubeide      generate project for STM32CubeIDE
       -m, --make         generate project with Makefile
       -n, --name NAME    project name
       -b, --board BOARD  board specification
@@ -70,7 +70,7 @@ Then update submodules:
 
 Reach the ``ARTOS/tool`` folder and type:
 
-    $ ./artos create --name f401_sample --board nucleo_f401 --dir <mydir> --libs <path-of-stm32cubef4>
+    $ ./artos create --name f401_sample --board nucleo_f401 --dir <mydir> --libs <path-of-stm32cubef4> --cubeide
 
 The project will be created in the folder ``f401_sample`` of your ``<mydir>`` directory.
 
@@ -115,9 +115,8 @@ STM32CubeIDE is not mandatory: with the ``--make`` option the tool generates a p
     $ make clean
 
 You need the ``arm-none-eabi-gcc`` compiler and, for ``make flash``, STM32CubeProgrammer
-(the ``STM32_Programmer_CLI`` command). If they are not in your ``PATH``, specify where they are:
-
-    $ make TOOLCHAIN=<path>/arm-none-eabi- PROGRAMMER=<path>/STM32_Programmer_CLI flash
+(the ``STM32_Programmer_CLI`` command). If they are not in your ``PATH``, specify where they are by editing
+``Makefile.def``.
 
 All the files in ``Src`` are compiled: the ``Makefile`` does not need any change when you add a new one.
 
