@@ -1,3 +1,6 @@
+/*
+ * An example of basic tasks involving GPIOs
+ */
 
 #include <stdio.h>
 #include "artos.h"
