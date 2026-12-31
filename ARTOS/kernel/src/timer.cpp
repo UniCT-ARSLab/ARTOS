@@ -9,12 +9,21 @@
 
 #ifdef ARTOS_USE_TIMER
 
+// on STM32F4 the update interrupt of TIM1 is shared with TIM10
+#if defined(STM32F4)
+#define TIM1_UPDATE_IRQn			TIM1_UP_TIM10_IRQn
+#define TIM1_UPDATE_IRQHandler		TIM1_UP_TIM10_IRQHandler
+#else
+#define TIM1_UPDATE_IRQn			TIM1_UP_IRQn
+#define TIM1_UPDATE_IRQHandler		TIM1_UP_IRQHandler
+#endif
+
 struct s_timer_objects {
 	TIM_TypeDef * tim;
 	IRQn_Type irq;
 	ARTOS::Timer * tim_object;
 } timer_objects[] = {
-		{TIM1, TIM1_UP_IRQn, NULL},
+		{TIM1, TIM1_UPDATE_IRQn, NULL},
 		{TIM2, TIM2_IRQn, NULL},
 		{TIM3, TIM3_IRQn, NULL},
 		{NULL, (IRQn_Type)0, NULL}
@@ -77,6 +86,15 @@ static bool is_apb2_timer(TIM_TypeDef * tim)
 #if defined(TIM8)
 		|| tim == TIM8
 #endif
+#if defined(TIM9)
+		|| tim == TIM9
+#endif
+#if defined(TIM10)
+		|| tim == TIM10
+#endif
+#if defined(TIM11)
+		|| tim == TIM11
+#endif
 #if defined(TIM15)
 		|| tim == TIM15
 #endif
@@ -112,6 +130,12 @@ uint32_t ARTOS::Timer::clock_hz()
 	bool timpre = (RCC->CFGR & RCC_CFGR_TIMPRE) != 0;
 #elif defined(STM32H5)
 	bool timpre = (RCC->CFGR1 & RCC_CFGR1_TIMPRE) != 0;
+#elif defined(STM32F4)
+#if defined(RCC_DCKCFGR_TIMPRE)
+	bool timpre = (RCC->DCKCFGR & RCC_DCKCFGR_TIMPRE) != 0;
+#else
+	bool timpre = false;		// F405/F407/F415/F417
+#endif
 #else
 #error "Unsupported STM32 family"
 #endif
@@ -321,7 +345,7 @@ static void timer_irq(int index)
 }
 
 extern "C" {
-	void TIM1_UP_IRQHandler(void)	{ timer_irq(0); }
+	void TIM1_UPDATE_IRQHandler(void)	{ timer_irq(0); }
 	void TIM2_IRQHandler(void)		{ timer_irq(1); }
 	void TIM3_IRQHandler(void)		{ timer_irq(2); }
 }
