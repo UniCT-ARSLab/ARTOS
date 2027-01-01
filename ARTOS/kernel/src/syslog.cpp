@@ -30,7 +30,10 @@ void ARTOS::SysLog::log(const char * fmt, ...)
 	(void)len;
 	va_end(args);
 
-	qu->put(buffer);
+	if (artos_running)
+		qu->put(buffer);
+	else
+		puts(buffer);
 }
 
 

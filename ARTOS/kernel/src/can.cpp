@@ -239,7 +239,7 @@ bool ARTOS::CAN::recv(uint32_t & can_id, uint8_t * data, uint8_t & len, bool & i
 	can_id = msg.can_id;
 	len = msg.len;
 	memcpy(data, msg.data, len);
-	is_ext = false;
+	is_ext = (msg.id_type == FDCAN_EXTENDED_ID);
 	return true;
 }
 
@@ -250,13 +250,14 @@ extern "C" void HAL_FDCAN_RxFifo0Callback(FDCAN_HandleTypeDef *hfdcan, uint32_t 
 
 	if((RxFifo0ITs & FDCAN_IT_RX_FIFO0_NEW_MESSAGE) != RESET) {
     /* Retreive Rx messaIdTypeges from RX FIFO0 */
-    if (HAL_FDCAN_GetRxMessage(hfdcan, FDCAN_RX_FIFO0, &RxHeader, msg.data) == HAL_OK) {
-    	msg.can_id = RxHeader.Identifier;
-    	msg.id_type = RxHeader.IdType;
-    	msg.len = RxHeader.DataLength;
+		while (HAL_FDCAN_GetRxFifoFillLevel(hfdcan, FDCAN_RX_FIFO0) > 0 &&
+			   HAL_FDCAN_GetRxMessage(hfdcan, FDCAN_RX_FIFO0, &RxHeader, msg.data) == HAL_OK) {
+			msg.can_id = RxHeader.Identifier;
+			msg.id_type = RxHeader.IdType;
+			msg.len = RxHeader.DataLength;
 #if defined(ARTOS_USE_CAN1)
-		if (hfdcan == &can1.get_handle())
-			can1.enqueue_rx_message(&msg);
+			if (hfdcan == &can1.get_handle())
+				can1.enqueue_rx_message(&msg);
 #endif
 		}
     }
