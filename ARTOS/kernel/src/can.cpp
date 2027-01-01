@@ -249,9 +249,10 @@ extern "C" void HAL_FDCAN_RxFifo0Callback(FDCAN_HandleTypeDef *hfdcan, uint32_t 
 	ARTOS::t_can_message msg;
 
 	if((RxFifo0ITs & FDCAN_IT_RX_FIFO0_NEW_MESSAGE) != RESET) {
-    /* Retreive Rx messages from RX FIFO0 */
+    /* Retreive Rx messaIdTypeges from RX FIFO0 */
     if (HAL_FDCAN_GetRxMessage(hfdcan, FDCAN_RX_FIFO0, &RxHeader, msg.data) == HAL_OK) {
-    	msg.can_id = RxHeader.IdType;
+    	msg.can_id = RxHeader.Identifier;
+    	msg.id_type = RxHeader.IdType;
     	msg.len = RxHeader.DataLength;
 #if defined(ARTOS_USE_CAN1)
 		if (hfdcan == &can1.get_handle())

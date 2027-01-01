@@ -24,7 +24,7 @@
 
 #define ARTOS_USE_SYSLOG
 #define ARTOS_SYSLOG_MSG_LEN			80
-#define ARTOS_SYSLOG_QUEUE_SIZE			4
+#define ARTOS_SYSLOG_QUEUE_SIZE			10
 
 #if defined(BOARD_NUCLEO_H723)
 #include "artos_config_nucleo_h723.h"

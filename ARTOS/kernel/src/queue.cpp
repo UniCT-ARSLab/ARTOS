@@ -48,7 +48,9 @@ void ARTOS::MessageQueue::_put(void * msg)
 	mut.acquire();
 
 	t_queue_element * p = pool;
-	assert (p != NULL);
+	if (p == NULL)
+		return;	// no free space
+
 	memcpy(p->data, msg, element_size);
 	pool = pool->next;
 
