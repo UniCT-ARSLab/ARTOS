@@ -18,6 +18,7 @@ typedef enum {
 
 typedef enum {
     TASK_INACTIVE = 0,
+	TASK_RESERVED,
     TASK_READY,
 	TASK_WAIT_TIME,
     TASK_BLOCKED

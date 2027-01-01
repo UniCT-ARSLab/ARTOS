@@ -60,15 +60,21 @@ int Scheduler_AddTask(void (*func)(void *), int stack_size_words, void * p, uint
 {
 	int free_tcb;
 
-    __disable_irq();
+	uint32_t primask = __get_PRIMASK();
 
-	for (free_tcb = 0; free_tcb < ARTOS_MAX_TASKS;free_tcb++) {
+	__disable_irq();
+
+	for (free_tcb = 0; free_tcb < ARTOS_MAX_TASKS; free_tcb++) {
 		if (tcbs[free_tcb].state == TASK_INACTIVE)
 			break;
 	}
+	if (free_tcb < ARTOS_MAX_TASKS)
+		tcbs[free_tcb].state = TASK_RESERVED;
+
+	__set_PRIMASK(primask);
 
     if (free_tcb >= ARTOS_MAX_TASKS) {
-        __enable_irq();
+    	tcbs[free_tcb].state = TASK_INACTIVE;
     	return -1;
     }
 
@@ -101,7 +107,6 @@ int Scheduler_AddTask(void (*func)(void *), int stack_size_words, void * p, uint
     _REENT_INIT_PTR(&tcbs[free_tcb].reent);
     tcbs[free_tcb].sp = sp;
     tcbs[free_tcb].task_func = func;
-    tcbs[free_tcb].state = TASK_READY;
     tcbs[free_tcb].delay_ticks = 0;
     tcbs[free_tcb].waiter = NULL;
     tcbs[free_tcb].wait_state = WAIT_NOP;
@@ -114,7 +119,9 @@ int Scheduler_AddTask(void (*func)(void *), int stack_size_words, void * p, uint
     tcbs[free_tcb].last_run = 0;
     tcbs[free_tcb].stack = stack;
     tcbs[free_tcb].stack_size = stack_size_words;
-    __enable_irq();
+
+	__DMB();
+    tcbs[free_tcb].state = TASK_READY;
     return free_tcb;
 }
 
