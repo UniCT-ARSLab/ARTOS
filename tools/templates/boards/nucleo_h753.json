@@ -1,0 +1,15 @@
+{
+    "board"          : "NUCLEO_H753",
+    "mcu"            : "STM32H753ZITx",
+    "cpu"            : "cortex-m7",
+    "fpu"            : "fpv5-d16",
+    "family"         : "STM32H7",
+    "startup"        : "startup_stm32h753zitx.s",
+    "main"           : "stm32h7xx",
+    "user"           : "artos_user_nucleo_h753.h",
+    "ldscript"       : "STM32H753ZITX_FLASH.ld",
+    "hal"            : "stm32h7.json",
+    "project_suffix" : "h7xx",
+    "defines"        : [ "STM32H7SINGLE", "STM32H753ZITx", "STM32H7", "STM32H753xx", "BOARD_NUCLEO_H753" ]
+}
+

@@ -181,6 +181,9 @@ def create_cubeide(args, project_path, json_board_specs, json_hal_specs):
 
     cubeide_proj = CubeIDEProject(project_src_file, cproject_src_file)
 
+    # the same template is used by all the MCUs of a family
+    cubeide_proj.set_mcu(json_board_specs["mcu"])
+
     # include dirs
     for include_path in INCLUDES + json_hal_specs['includes']:
         print(f"Setting include dir: {include_path}")

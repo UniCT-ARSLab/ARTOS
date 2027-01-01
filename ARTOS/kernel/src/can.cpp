@@ -95,8 +95,10 @@ const char * ARTOS::CAN::get_can_ifname()
 		return "FDCAN1";
 	else if (peripheral == FDCAN2)
 		return "FDCAN2";
+#ifdef FDCAN3
 	else if (peripheral == FDCAN3)
 		return "FDCAN3";
+#endif
 	else
 		return "---";
 }

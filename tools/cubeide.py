@@ -148,6 +148,21 @@ class CubeIDEProject:
                 return m.group(1) if m else opt.get("value")
         return None
 
+    def set_mcu(self, mcu):
+        """Change the MCU of the project, for example "STM32H753ZITx".
+        The new MCU must have the same core and FPU"""
+        old = None
+        for opt in self.cproject.iter("option"):
+            if opt.get("superClass", "").endswith(".option.target_mcu"):
+                old = opt.get("value")
+                break
+        if old is None or old.lower() == mcu.lower():
+            return
+        for e in self.cproject.iter():
+            if old.lower() in e.get("value", "").lower():
+                value = e.get("value").replace(old, mcu)
+                e.set("value", value.replace(old.upper(), mcu.upper()))
+
     def set_linker_script(self, filename, config=None):
         """Use another linker script, for example "STM32H723ZGTX_FLASH.ld" """
         if config is not None and config not in self.configs:

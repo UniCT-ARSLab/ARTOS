@@ -17,6 +17,9 @@ void ethernet_mpu_config()
 {
     MPU_Region_InitTypeDef MPU_InitStruct = {0};
 
+    /* the buffers are in SRAM1 (domain D2), whose clock is off after the reset */
+    __HAL_RCC_D2SRAM1_CLK_ENABLE();
+
     /* Disable MPU before configuration */
     HAL_MPU_Disable();
     MPU_InitStruct.Enable = MPU_REGION_ENABLE;
