@@ -31,6 +31,7 @@ You will see:
 
       nucleo_h723
       nucleo_h563
+      nucleo_h753
       nucleo_f401
 
 ## 3. Project creation
