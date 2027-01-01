@@ -74,13 +74,15 @@ int Scheduler_AddTask(void (*func)(void *), int stack_size_words, void * p, uint
 	__set_PRIMASK(primask);
 
     if (free_tcb >= ARTOS_MAX_TASKS) {
-    	tcbs[free_tcb].state = TASK_INACTIVE;
     	return -1;
     }
 
     // create the stack
     uint32_t *stack = artos_allocate(stack_size_words * sizeof(uint32_t) + 8);
-    if (stack == NULL) return -1;
+    if (stack == NULL) {
+    	tcbs[free_tcb].state = TASK_INACTIVE;
+    	return -1;
+    }
     for (int i = 0; i < stack_size_words; i++) {
         stack[i] = STACK_FILL_PATTERN;
     }

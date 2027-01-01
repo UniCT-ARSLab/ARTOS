@@ -21,7 +21,7 @@ namespace ARTOS {
 	public:
 		Task(int _s_size = ARTOS_DEFAULT_STACK_SIZE_WORDS, uint8_t _priority = ARTOS_PRIORITY_DEFAULT)
 			: stack_size(_s_size), priority(_priority) { };
-		void add(const char * name = NULL);
+		bool add(const char * name = NULL);
 		virtual void run() = 0;
 	};
 

@@ -28,10 +28,13 @@ void halt()
 	for (;;) {}
 }
 
-void ARTOS::Task::add(const char * name)
+bool ARTOS::Task::add(const char * name)
 {
     int tid = Scheduler_AddTask(task_trampoline, stack_size, (void *)this, priority);
+    if (tid < 0)
+    	return false;
     Scheduler_SetTaskName(tid, name);
+    return true;
 }
 
 void ARTOS::Delay(uint32_t ms)
