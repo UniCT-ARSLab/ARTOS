@@ -10,7 +10,7 @@
 #define STACK_FILL_PATTERN		0xDEADBEEF
 
 static TCB_t tcbs[ARTOS_MAX_TASKS];
-static uint8_t task_count = 0;
+//static uint8_t task_count = 0;
 volatile uint8_t current_task = 0;
 volatile uint8_t artos_running = 0;
 
@@ -37,6 +37,9 @@ static void Idle_Task(void * p)
 
 void Scheduler_Init(void)
 {
+	for (int i = 0; i < ARTOS_MAX_TASKS;i++)
+		tcbs[i].state = TASK_INACTIVE;
+
     // Abilita FPU (CP10 e CP11)
     SCB->CPACR |= ((3UL << 10*2) | (3UL << 11*2));
     __DSB();
@@ -55,7 +58,13 @@ void Scheduler_Init(void)
 
 int Scheduler_AddTask(void (*func)(void *), int stack_size_words, void * p, uint8_t pri)
 {
-    if (task_count >= ARTOS_MAX_TASKS) return -1;
+	int free_tcb;
+	for (free_tcb = 0; free_tcb < ARTOS_MAX_TASKS;free_tcb++) {
+		if (tcbs[free_tcb].state == TASK_INACTIVE)
+			break;
+	}
+
+    if (free_tcb >= ARTOS_MAX_TASKS) return -1;
 
     // create the stack
     uint32_t *stack = artos_allocate(stack_size_words * sizeof(uint32_t) + 8);
@@ -83,34 +92,34 @@ int Scheduler_AddTask(void (*func)(void *), int stack_size_words, void * p, uint
         *(--sp) = 0;               // R4 - R11
     }
 
-    _REENT_INIT_PTR(&tcbs[task_count].reent);
-    tcbs[task_count].sp = sp;
-    tcbs[task_count].task_func = func;
-    tcbs[task_count].state = TASK_READY;
-    tcbs[task_count].delay_ticks = 0;
-    tcbs[task_count].waiter = NULL;
-    tcbs[task_count].wait_state = WAIT_NOP;
-    _REENT_INIT_PTR(&tcbs[task_count].reent);
-    tcbs[task_count].reent._stdin  = _GLOBAL_REENT->_stdin;
-    tcbs[task_count].reent._stdout = _GLOBAL_REENT->_stdout;
-    tcbs[task_count].reent._stderr = _GLOBAL_REENT->_stderr;
-    tcbs[task_count].name = NULL;
-    tcbs[task_count].priority = pri;
-    tcbs[task_count].last_run = 0;
-    tcbs[task_count].stack = stack;
-    tcbs[task_count].stack_size = stack_size_words;
-    return task_count++;
+    _REENT_INIT_PTR(&tcbs[free_tcb].reent);
+    tcbs[free_tcb].sp = sp;
+    tcbs[free_tcb].task_func = func;
+    tcbs[free_tcb].state = TASK_READY;
+    tcbs[free_tcb].delay_ticks = 0;
+    tcbs[free_tcb].waiter = NULL;
+    tcbs[free_tcb].wait_state = WAIT_NOP;
+    _REENT_INIT_PTR(&tcbs[free_tcb].reent);
+    tcbs[free_tcb].reent._stdin  = _GLOBAL_REENT->_stdin;
+    tcbs[free_tcb].reent._stdout = _GLOBAL_REENT->_stdout;
+    tcbs[free_tcb].reent._stderr = _GLOBAL_REENT->_stderr;
+    tcbs[free_tcb].name = NULL;
+    tcbs[free_tcb].priority = pri;
+    tcbs[free_tcb].last_run = 0;
+    tcbs[free_tcb].stack = stack;
+    tcbs[free_tcb].stack_size = stack_size_words;
+    return free_tcb;
 }
 
 void Scheduler_SetTaskName(int tid, const char * name)
 {
-    if (tid >= 0 && tid < task_count)
+    if (tid >= 0 && tid < ARTOS_MAX_TASKS)
         tcbs[tid].name = name;
 }
 
 int Scheduler_GetTaskInfo(int tid, TaskInfo_t * info)
 {
-    if (tid < 0 || tid >= task_count) return 0;
+    if (tid < 0 || tid >= ARTOS_MAX_TASKS) return 0;
 
     info->name = tcbs[tid].name;
     info->state = tcbs[tid].state;
@@ -136,7 +145,7 @@ __attribute__((used)) void Schedule_Next(void)
     // Find the ready task with the highest priority (lowest value). Among tasks with the
     // same priority, take the one that has not been selected for the longest
     // time (round-robin)
-    for (uint8_t i = 1; i < task_count; i++) {
+    for (uint8_t i = 1; i < ARTOS_MAX_TASKS; i++) {
         if (tcbs[i].state != TASK_READY)
             continue;
         if (next == 0 ||
@@ -219,7 +228,7 @@ void Task_WakeUp_I(int tid)
 
 void Task_Event_WakeUp_I(uint32_t bits)
 {
-    for (uint8_t i = 0; i < task_count; i++) {
+    for (uint8_t i = 0; i < ARTOS_MAX_TASKS; i++) {
         if (tcbs[i].state == TASK_BLOCKED && (tcbs[i].event_mask & bits) != 0) {
             tcbs[i].state = TASK_READY;
             tcbs[i].event_mask = 0;
@@ -249,7 +258,7 @@ void SysTick_Handler(void)
     __disable_irq();
 
     // Update TASK_WAIT_TIME tasks timers (Skip Idle Task)
-    for (uint8_t i = 1; i < task_count; i++) {
+    for (uint8_t i = 1; i < ARTOS_MAX_TASKS; i++) {
         if (tcbs[i].state == TASK_WAIT_TIME) {
             if (tcbs[i].delay_ticks > 0) {
                 tcbs[i].delay_ticks--;

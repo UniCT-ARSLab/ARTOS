@@ -221,7 +221,7 @@ bool ARTOS::Timer::init_qei(t_gpio_spec qei_a, t_gpio_spec qei_b)
 	enc.IC2Prescaler = TIM_ICPSC_DIV1;
 	enc.IC2Filter = 5;
 
-	assert(HAL_TIM_Encoder_Init(&handle, &enc) == HAL_OK);
+	return HAL_TIM_Encoder_Init(&handle, &enc) == HAL_OK;
 }
 
 bool ARTOS::Timer::start()

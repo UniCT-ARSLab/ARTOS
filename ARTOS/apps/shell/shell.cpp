@@ -43,6 +43,8 @@ static void cmd_ps(int argc, char ** argv)
 	// stack sizes are in bytes. "min free" is the lowest value ever reached
 	printf("ID  NAME          STATE     PRI  STACK  MIN FREE\n");
 	for (int i = 0; Scheduler_GetTaskInfo(i, &t); i++) {
+		if (t.state == TASK_INACTIVE)
+			continue;
 		printf("%2d  %-12s  %-8s  %3d  %5lu  %8lu\n", i,
 				t.name != NULL ? t.name : "-",
 				i == self ? "running" : state_name(t),
