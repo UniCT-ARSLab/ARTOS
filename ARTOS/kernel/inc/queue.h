@@ -23,12 +23,13 @@ namespace ARTOS {
 		t_queue_element * head;
 		t_queue_element * tail;
 		Semaphore full,empty;
-		Mutex mut;
-		void _put(void * msg);
-		void _get(void * msg);
+		bool _put(void * msg);
+		bool _get(void * msg);
 	public:
 		MessageQueue(int sz, int _el_size);
 		virtual ~MessageQueue();
+		// put() can also be called by an ISR: in this case it never waits, and it
+		// returns false if the queue is full
 		virtual bool put(void * msg, bool blocking = true);
 		virtual bool timed_put(void * msg, uint32_t timeout);
 		virtual bool get(void * msg, bool blocking = true);

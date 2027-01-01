@@ -10,6 +10,7 @@
 #include <string.h>
 #include <assert.h>
 #include "queue.h"
+#include "stm32hal.h"
 
 ARTOS::MessageQueue::MessageQueue(int sz, int _el_size)
 	: size(sz), element_size(_el_size), pool(NULL), head(NULL), tail(NULL)
@@ -43,35 +44,42 @@ ARTOS::MessageQueue::~MessageQueue()
 	}
 }
 
-void ARTOS::MessageQueue::_put(void * msg)
+// The lists are protected by disabling the interrupts and not by a mutex,
+// because they are also used by the ISRs. The message is copied outside the
+// critical sections: in that moment the element does not belong to any list
+bool ARTOS::MessageQueue::_put(void * msg)
 {
-	mut.acquire();
-
+	uint32_t primask = __get_PRIMASK();
+	__disable_irq();
 	t_queue_element * p = pool;
-	if (p == NULL) {
-		mut.release();
-		return;	// no free space
-	}
+	if (p != NULL)
+		pool = p->next;
+	__set_PRIMASK(primask);
+
+	if (p == NULL)
+		return false;	// no free space, only possible before ARTOS::Run()
 
 	memcpy(p->data, msg, element_size);
-	pool = pool->next;
-
 	p->next = NULL;
 
-	if (head == NULL) {
+	__disable_irq();
+	if (head == NULL)
 		head = p;
-		tail = p;
-	}
-	else {
+	else
 		tail->next = p;
-		tail = p;
-	}
+	tail = p;
+	__set_PRIMASK(primask);
 
-	mut.release();
+	full.up();
+	return true;
 }
 
 bool ARTOS::MessageQueue::put(void * msg, bool blocking)
 {
+	// an ISR cannot wait: if the queue is full, the message is lost
+	if (__get_IPSR() != 0)
+		blocking = false;
+
 	if (!blocking) {
 		if (!empty.down(false))
 			return false;
@@ -79,11 +87,7 @@ bool ARTOS::MessageQueue::put(void * msg, bool blocking)
 	else
 		empty.down();
 
-	_put(msg);
-
-	full.up();
-
-	return true;
+	return _put(msg);
 }
 
 bool ARTOS::MessageQueue::timed_put(void * msg, uint32_t timeout)
@@ -91,30 +95,33 @@ bool ARTOS::MessageQueue::timed_put(void * msg, uint32_t timeout)
 	if (!empty.timed_down(timeout))
 		return false;
 
-	_put(msg);
-
-	full.up();
-
-	return true;
+	return _put(msg);
 }
 
-void ARTOS::MessageQueue::_get(void * msg)
+bool ARTOS::MessageQueue::_get(void * msg)
 {
-	mut.acquire();
-
+	uint32_t primask = __get_PRIMASK();
+	__disable_irq();
 	t_queue_element * p = head;
-	assert (p != NULL);
+	if (p != NULL) {
+		head = p->next;
+		if (head == NULL)
+			tail = NULL;
+	}
+	__set_PRIMASK(primask);
+
+	if (p == NULL)
+		return false;
 
 	memcpy(msg, p->data, element_size);
 
-	head = p->next;
-	if (head == NULL)
-		tail = NULL;
-
+	__disable_irq();
 	p->next = pool;
 	pool = p;
+	__set_PRIMASK(primask);
 
-	mut.release();
+	empty.up();
+	return true;
 }
 
 bool ARTOS::MessageQueue::get(void * msg, bool blocking)
@@ -126,11 +133,7 @@ bool ARTOS::MessageQueue::get(void * msg, bool blocking)
 	else
 		full.down();
 
-	_get(msg);
-
-	empty.up();
-
-	return true;
+	return _get(msg);
 }
 
 bool ARTOS::MessageQueue::timed_get(void * msg, uint32_t timeout)
@@ -138,9 +141,5 @@ bool ARTOS::MessageQueue::timed_get(void * msg, uint32_t timeout)
 	if (!full.timed_down(timeout))
 		return false;
 
-	_get(msg);
-
-	empty.up();
-
-	return true;
+	return _get(msg);
 }
