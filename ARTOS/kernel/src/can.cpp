@@ -9,6 +9,7 @@
 #include "can.h"
 #include <stdio.h>
 #include <math.h>
+#include <string.h>
 #include "syslog.h"
 
 #ifdef ARTOS_USE_CAN
@@ -104,17 +105,23 @@ const char * ARTOS::CAN::get_can_ifname()
 }
 
 ARTOS::CAN::CAN(FDCAN_GlobalTypeDef * ph, uint32_t _baudrate, bool _is_fd, int tx, int rx)
-	: peripheral(ph), baudrate(_baudrate), is_fd(_is_fd), tx_pin(tx), rx_pin(rx)
+	: peripheral(ph), baudrate(_baudrate), is_fd(_is_fd), tx_pin(tx), rx_pin(rx),
+	  loopback(false), opened(false), rx_queue(CAN_RX_QUEUE_LENGTH, sizeof(ARTOS::t_can_message))
 {
 
 }
 
 ARTOS::CAN::~CAN()
 {
+	if (opened) {
+		HAL_FDCAN_Stop(&handle);
+	}
 }
 
 bool ARTOS::CAN::open()
 {
+	if (opened)
+		return true;
 	struct t_can_settings normal_settings;
 
 	RCC_PeriphCLKInitTypeDef PeriphClkInitStruct = {0};
@@ -136,11 +143,20 @@ bool ARTOS::CAN::open()
 		LOG("[%s] Cannot find bit timing", get_can_ifname());
 		return false;
 	}
+
+	if (!loopback) {
+		ARTOS::gpio_config(tx_pin);
+		ARTOS::gpio_config(rx_pin);
+	}
+
 	show_can_settings(get_can_ifname(), clk, normal_settings);
 
     handle.Instance = peripheral;
 	handle.Init.FrameFormat = FDCAN_FRAME_CLASSIC;
-	handle.Init.Mode = FDCAN_MODE_NORMAL;
+	if (loopback)
+		handle.Init.Mode = FDCAN_MODE_INTERNAL_LOOPBACK;
+	else
+		handle.Init.Mode = FDCAN_MODE_NORMAL;
 	handle.Init.AutoRetransmission = ENABLE;
 	handle.Init.TransmitPause = DISABLE;
 	handle.Init.ProtocolException = DISABLE;
@@ -180,8 +196,8 @@ bool ARTOS::CAN::open()
     HAL_NVIC_SetPriority(FDCAN1_IT0_IRQn, ARTOS_CAN_IRQ_PRIORITY, 1);
     HAL_NVIC_EnableIRQ(FDCAN1_IT0_IRQn);
 #endif
-	ARTOS::gpio_config(tx_pin);
-	ARTOS::gpio_config(rx_pin);
+
+    opened = true;
 
 	return true;
 }
@@ -211,31 +227,43 @@ HAL_StatusTypeDef ARTOS::CAN::send(uint32_t can_id, uint8_t * data, uint8_t len,
 	return HAL_FDCAN_AddMessageToTxFifoQ(&handle, &TxHeader, data);
 }
 
+void ARTOS::CAN::enqueue_rx_message(ARTOS::t_can_message * msg)
+{
+	rx_queue.put(msg, false);
+}
+
+bool ARTOS::CAN::recv(uint32_t & can_id, uint8_t * data, uint8_t & len, bool & is_ext)
+{
+	ARTOS::t_can_message msg;
+	rx_queue.get(&msg);
+	can_id = msg.can_id;
+	len = msg.len;
+	memcpy(data, msg.data, len);
+	is_ext = false;
+	return true;
+}
 
 extern "C" void HAL_FDCAN_RxFifo0Callback(FDCAN_HandleTypeDef *hfdcan, uint32_t RxFifo0ITs)
 {
-//  if((RxFifo0ITs & FDCAN_IT_RX_FIFO0_NEW_MESSAGE) != RESET)
-//  {
-//    /* Retreive Rx messages from RX FIFO0 */
-//    if (HAL_FDCAN_GetRxMessage(hfdcan, FDCAN_RX_FIFO0, &RxHeader, RxData) != HAL_OK)
-//    {
-//    	/* Reception Error */
-//    	Error_Handler();
-//    }
-//
-//    if ((RxHeader.IdType == FDCAN_STANDARD_ID) && (RxHeader.DataLength <= FDCAN_DLC_BYTES_8)) {
-//    	if (hfdcan == can1.handle)
-//    		put_frame_queue(&can1.rx_queue, RxHeader.Identifier, RxData, RxHeader.DataLength);
-//    	else if (hfdcan == can3.handle)
-//    		put_frame_queue(&can3.rx_queue, RxHeader.Identifier, RxData, RxHeader.DataLength);
-//    }
-//
-//    if (HAL_FDCAN_ActivateNotification(hfdcan, FDCAN_IT_RX_FIFO0_NEW_MESSAGE, 0) != HAL_OK)
-//    {
+	FDCAN_RxHeaderTypeDef RxHeader;
+	ARTOS::t_can_message msg;
+
+	if((RxFifo0ITs & FDCAN_IT_RX_FIFO0_NEW_MESSAGE) != RESET) {
+    /* Retreive Rx messages from RX FIFO0 */
+    if (HAL_FDCAN_GetRxMessage(hfdcan, FDCAN_RX_FIFO0, &RxHeader, msg.data) == HAL_OK) {
+    	msg.can_id = RxHeader.IdType;
+    	msg.len = RxHeader.DataLength;
+#if defined(ARTOS_USE_CAN1)
+		if (hfdcan == &can1.get_handle())
+			can1.enqueue_rx_message(&msg);
+#endif
+		}
+    }
+    if (HAL_FDCAN_ActivateNotification(hfdcan, FDCAN_IT_RX_FIFO0_NEW_MESSAGE, 0) != HAL_OK)
+    {
 //      /* Notification Error */
 //      Error_Handler();
-//    }
-//  }
+    }
 }
 
 #if defined(ARTOS_USE_CAN1)
