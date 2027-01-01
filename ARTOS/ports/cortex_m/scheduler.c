@@ -59,12 +59,18 @@ void Scheduler_Init(void)
 int Scheduler_AddTask(void (*func)(void *), int stack_size_words, void * p, uint8_t pri)
 {
 	int free_tcb;
+
+    __disable_irq();
+
 	for (free_tcb = 0; free_tcb < ARTOS_MAX_TASKS;free_tcb++) {
 		if (tcbs[free_tcb].state == TASK_INACTIVE)
 			break;
 	}
 
-    if (free_tcb >= ARTOS_MAX_TASKS) return -1;
+    if (free_tcb >= ARTOS_MAX_TASKS) {
+        __enable_irq();
+    	return -1;
+    }
 
     // create the stack
     uint32_t *stack = artos_allocate(stack_size_words * sizeof(uint32_t) + 8);
@@ -108,6 +114,7 @@ int Scheduler_AddTask(void (*func)(void *), int stack_size_words, void * p, uint
     tcbs[free_tcb].last_run = 0;
     tcbs[free_tcb].stack = stack;
     tcbs[free_tcb].stack_size = stack_size_words;
+    __enable_irq();
     return free_tcb;
 }
 
