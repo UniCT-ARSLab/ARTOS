@@ -70,4 +70,5 @@ The shell provides the following commands:
 ## 4. Modules List
 
 [GPIOs](GPIO.md)
+[Tasks](Tasks.md)
 

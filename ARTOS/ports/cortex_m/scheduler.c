@@ -52,11 +52,24 @@ void Scheduler_Init(void)
     NVIC_SetPriority(SysTick_IRQn, ARTOS_SYSTICK_IRQ_PRIORITY);
 
     // L'indice 0 e' riservato all'Idle Task
-    int idle = Scheduler_AddTask(Idle_Task, ARTOS_DEFAULT_STACK_SIZE_WORDS, (void *)0, ARTOS_PRIORITY_LOWEST);
-    Scheduler_SetTaskName(idle, "idle");
+    Scheduler_AddTask(Idle_Task, ARTOS_DEFAULT_STACK_SIZE_WORDS, (void *)0, ARTOS_PRIORITY_LOWEST, "idle");
 }
 
-int Scheduler_AddTask(void (*func)(void *), int stack_size_words, void * p, uint8_t pri)
+// Free what a terminated task has left. It cannot be done by the task itself,
+// because it is still using its own stack. Interrupts must be enabled, since
+// artos_free() uses a mutex
+static void Release_Task_Memory(TCB_t * tcb)
+{
+	if (tcb->stack == NULL)
+		return;		// TCB never used
+	// memory allocated by the C library for the task (e.g. printf with %f)
+	_reclaim_reent(&tcb->reent);
+	tcb->stack_size = 0;	// first: "ps" scans the stack up to this size
+	artos_free(tcb->stack);
+	tcb->stack = NULL;
+}
+
+int Scheduler_AddTask(void (*func)(void *), int stack_size_words, void * p, uint8_t pri, const char * name)
 {
 	int free_tcb;
 
@@ -65,7 +78,7 @@ int Scheduler_AddTask(void (*func)(void *), int stack_size_words, void * p, uint
 	__disable_irq();
 
 	for (free_tcb = 0; free_tcb < ARTOS_MAX_TASKS; free_tcb++) {
-		if (tcbs[free_tcb].state == TASK_INACTIVE)
+		if (tcbs[free_tcb].state == TASK_INACTIVE || tcbs[free_tcb].state == TASK_TERMINATED)
 			break;
 	}
 	if (free_tcb < ARTOS_MAX_TASKS)
@@ -76,6 +89,8 @@ int Scheduler_AddTask(void (*func)(void *), int stack_size_words, void * p, uint
     if (free_tcb >= ARTOS_MAX_TASKS) {
     	return -1;
     }
+
+    Release_Task_Memory(&tcbs[free_tcb]);
 
     // create the stack
     uint32_t *stack = artos_allocate(stack_size_words * sizeof(uint32_t) + 8);
@@ -116,7 +131,8 @@ int Scheduler_AddTask(void (*func)(void *), int stack_size_words, void * p, uint
     tcbs[free_tcb].reent._stdin  = _GLOBAL_REENT->_stdin;
     tcbs[free_tcb].reent._stdout = _GLOBAL_REENT->_stdout;
     tcbs[free_tcb].reent._stderr = _GLOBAL_REENT->_stderr;
-    tcbs[free_tcb].name = NULL;
+    tcbs[free_tcb].event_mask = 0;
+    tcbs[free_tcb].name = name;
     tcbs[free_tcb].priority = pri;
     tcbs[free_tcb].last_run = 0;
     tcbs[free_tcb].stack = stack;

@@ -80,7 +80,7 @@ static void show_can_settings(const char * ifname, uint32_t clk, t_can_settings 
 	LOG("[%s] Baud Rate Settings", ifname);
 	LOG("[%s] CLOCK = %f MHz", ifname, clk / 1e6);
 	LOG("[%s] BRP = %ld, TSEG1 = %ld, TSEG2 = %ld",
-			ifname, settings.brp, ifname, settings.tseg1, ifname, settings.tseg2);
+			ifname, settings.brp, settings.tseg1, settings.tseg2);
 	LOG("[%s] Real Baudrate = %ld", ifname, clk / (settings.brp * (1 + settings.tseg1 + settings.tseg2)));
 }
 
@@ -128,8 +128,10 @@ bool ARTOS::CAN::open()
 	RCC_PeriphCLKInitTypeDef PeriphClkInitStruct = {0};
     PeriphClkInitStruct.PeriphClockSelection = RCC_PERIPHCLK_FDCAN;
     PeriphClkInitStruct.FdcanClockSelection = RCC_FDCANCLKSOURCE_PLL;
-    if (HAL_RCCEx_PeriphCLKConfig(&PeriphClkInitStruct) != HAL_OK)
+    if (HAL_RCCEx_PeriphCLKConfig(&PeriphClkInitStruct) != HAL_OK) {
+		PERIPH_ATOMIC_LEAVE();
     	return false;
+    }
 
     /* Peripheral clock enable */
     __HAL_RCC_FDCAN_CLK_ENABLE();

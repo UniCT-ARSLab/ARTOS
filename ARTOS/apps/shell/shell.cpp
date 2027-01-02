@@ -31,6 +31,7 @@ static const char * state_name(const TaskInfo_t & t)
 	case TASK_READY:		return "ready";
 	case TASK_WAIT_TIME:	return (t.wait_state == WAIT_LOCK_PENDING) ? "lock+tmo" : "sleep";
 	case TASK_BLOCKED:		return (t.wait_state == WAIT_EVENT_PENDING) ? "event" : "lock";
+	case TASK_TERMINATED:	return "ended";
 	default:				return "-";
 	}
 }

@@ -60,7 +60,7 @@ void halt();
 
 void Scheduler_Init(void);
 // return the task id, or -1 on error
-int Scheduler_AddTask(void (*func)(void *), int stack_size, void * p, uint8_t pri);
+int Scheduler_AddTask(void (*func)(void *), int stack_size, void * p, uint8_t pri, const char * name);
 void Scheduler_SetTaskName(int tid, const char * name);
 int Scheduler_GetTaskInfo(int tid, TaskInfo_t * info);
 void Scheduler_Start(void);
