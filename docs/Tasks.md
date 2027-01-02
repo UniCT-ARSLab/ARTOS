@@ -94,13 +94,13 @@ before running the ``while(1)`` loop:
 
     class Task1_LED : public ARTOS::Task {
     public:
-    	virtual void run() override {
-		ARTOS::gpio_config(LD1);
+        virtual void run() override {
+	    ARTOS::gpio_config(LD1);
 	    while (1) {
-	    	ARTOS::gpio_toggle(LD1);
-	        ARTOS::Delay(500);
-	    }
-	};
+                ARTOS::gpio_toggle(LD1);
+               ARTOS::Delay(500);
+            }
+        };
     };
 
 ## 4. Terminating a task
