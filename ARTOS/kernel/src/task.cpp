@@ -21,6 +21,7 @@ extern "C" void task_trampoline(void * p)
 {
 	ARTOS::Task * t = (ARTOS::Task *)p;
 	t->run();
+	Task_Exit();
 }
 
 void halt()

@@ -21,7 +21,8 @@ typedef enum {
 	TASK_RESERVED,
     TASK_READY,
 	TASK_WAIT_TIME,
-    TASK_BLOCKED
+    TASK_BLOCKED,
+	TASK_TERMINATED
 } TaskState_t;
 
 typedef struct {
@@ -64,6 +65,7 @@ void Scheduler_SetTaskName(int tid, const char * name);
 int Scheduler_GetTaskInfo(int tid, TaskInfo_t * info);
 void Scheduler_Start(void);
 void Task_Delay(uint32_t ms);
+void Task_Exit(void);
 
 uint32_t Task_Get_Delay_Ticks(int tid);
 void Task_Block_I(void * waiter);

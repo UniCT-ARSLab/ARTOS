@@ -7,6 +7,7 @@
 
 
 #include "can.h"
+#include "atomic.h"
 #include <stdio.h>
 #include <math.h>
 #include <string.h>
@@ -78,9 +79,8 @@ static void show_can_settings(const char * ifname, uint32_t clk, t_can_settings 
 {
 	LOG("[%s] Baud Rate Settings", ifname);
 	LOG("[%s] CLOCK = %f MHz", ifname, clk / 1e6);
-	LOG("[%s] BRP = %ld", ifname, settings.brp);
-	LOG("[%s] TSEG1 = %ld", ifname, settings.tseg1);
-	LOG("[%s] TSEG2 = %ld", ifname, settings.tseg2);
+	LOG("[%s] BRP = %ld, TSEG1 = %ld, TSEG2 = %ld",
+			ifname, settings.brp, ifname, settings.tseg1, ifname, settings.tseg2);
 	LOG("[%s] Real Baudrate = %ld", ifname, clk / (settings.brp * (1 + settings.tseg1 + settings.tseg2)));
 }
 
@@ -122,6 +122,7 @@ bool ARTOS::CAN::open()
 {
 	if (opened)
 		return true;
+	PERIPH_ATOMIC_ENTER();
 	struct t_can_settings normal_settings;
 
 	RCC_PeriphCLKInitTypeDef PeriphClkInitStruct = {0};
@@ -141,6 +142,7 @@ bool ARTOS::CAN::open()
 
 	if (!ok) {
 		LOG("[%s] Cannot find bit timing", get_can_ifname());
+		PERIPH_ATOMIC_LEAVE();
 		return false;
 	}
 
@@ -181,16 +183,22 @@ bool ARTOS::CAN::open()
 	handle.Init.TxFifoQueueMode = FDCAN_TX_FIFO_OPERATION;
 	handle.Init.TxElmtSize = FDCAN_DATA_BYTES_8;
 
-	if (HAL_FDCAN_Init(&handle) != HAL_OK)
+	if (HAL_FDCAN_Init(&handle) != HAL_OK) {
+		PERIPH_ATOMIC_LEAVE();
 		return false;
+	}
 
 	HAL_FDCAN_ConfigGlobalFilter(&handle, FDCAN_ACCEPT_IN_RX_FIFO0, FDCAN_ACCEPT_IN_RX_FIFO0, FDCAN_REJECT_REMOTE, FDCAN_REJECT_REMOTE);
 
-	if (HAL_FDCAN_Start(&handle) != HAL_OK)
+	if (HAL_FDCAN_Start(&handle) != HAL_OK) {
+		PERIPH_ATOMIC_LEAVE();
 		return false;
+	}
 
-	if (HAL_FDCAN_ActivateNotification(&handle, FDCAN_IT_RX_FIFO0_NEW_MESSAGE, 0) != HAL_OK)
+	if (HAL_FDCAN_ActivateNotification(&handle, FDCAN_IT_RX_FIFO0_NEW_MESSAGE, 0) != HAL_OK) {
+		PERIPH_ATOMIC_LEAVE();
 		return false;
+	}
 
 #if defined(ARTOS_USE_CAN1)
     HAL_NVIC_SetPriority(FDCAN1_IT0_IRQn, ARTOS_CAN_IRQ_PRIORITY, 1);
@@ -198,6 +206,7 @@ bool ARTOS::CAN::open()
 #endif
 
     opened = true;
+	PERIPH_ATOMIC_LEAVE();
 
 	return true;
 }
@@ -205,6 +214,7 @@ bool ARTOS::CAN::open()
 HAL_StatusTypeDef ARTOS::CAN::send(uint32_t can_id, uint8_t * data, uint8_t len, bool is_ext)
 {
 	FDCAN_TxHeaderTypeDef TxHeader;
+	PERIPH_ATOMIC_ENTER();
 
 	/* Prepare Tx Header */
 	TxHeader.Identifier = can_id;
@@ -224,7 +234,9 @@ HAL_StatusTypeDef ARTOS::CAN::send(uint32_t can_id, uint8_t * data, uint8_t len,
 	TxHeader.TxEventFifoControl = FDCAN_NO_TX_EVENTS;
 	TxHeader.MessageMarker = 0;
 	/* Start the Transmission process */
-	return HAL_FDCAN_AddMessageToTxFifoQ(&handle, &TxHeader, data);
+	HAL_StatusTypeDef ret = HAL_FDCAN_AddMessageToTxFifoQ(&handle, &TxHeader, data);
+	PERIPH_ATOMIC_LEAVE();
+	return ret;
 }
 
 void ARTOS::CAN::enqueue_rx_message(ARTOS::t_can_message * msg)

@@ -36,6 +36,7 @@ namespace ARTOS {
 		bool opened;
 		ARTOS::MessageQueue rx_queue;
 		FDCAN_HandleTypeDef handle;
+		ARTOS::Mutex m;
 
 		const char * get_can_ifname();
 

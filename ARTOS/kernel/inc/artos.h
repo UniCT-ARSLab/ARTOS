@@ -23,4 +23,6 @@
 #include "ethernet.h"
 #include "can.h"
 
+#include "shell.h"
+
 #endif /* KERNEL_INC_ARTOS_H_ */

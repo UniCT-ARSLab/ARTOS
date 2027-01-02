@@ -127,6 +127,7 @@ int Scheduler_AddTask(void (*func)(void *), int stack_size_words, void * p, uint
     return free_tcb;
 }
 
+
 void Scheduler_SetTaskName(int tid, const char * name)
 {
     if (tid >= 0 && tid < ARTOS_MAX_TASKS)
@@ -150,6 +151,15 @@ int Scheduler_GetTaskInfo(int tid, TaskInfo_t * info)
         n++;
     info->stack_free = n;
     return 1;
+}
+
+void Task_Exit(void)
+{
+    __disable_irq();
+    tcbs[current_task].state = TASK_TERMINATED;
+    Request_Switch();
+    __enable_irq();
+    for (;;) {}             // never executed
 }
 
 // Called only by PendSV_Handler and Scheduler_Start, with interrupts disabled

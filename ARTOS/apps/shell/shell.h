@@ -48,6 +48,8 @@ namespace ARTOS {
 	};
 };
 
+extern ARTOS::Shell shell;
+
 #endif
 
 #endif /* APPS_SHELL_SHELL_H_ */
